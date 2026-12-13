@@ -1,0 +1,84 @@
+{
+  "set": {"officina": "Officina del Crinale"},
+  "formato": {"copieMassime": 8},
+  "cards": [
+    {
+      "id": "presidio",
+      "set": "officina",
+      "name": "Patto del Crinale",
+      "type": "Legend",
+      "domains": ["Body"],
+      "rules_text": "A inizio turno: ottieni 1 energia."
+    },
+    {
+      "id": "guida",
+      "set": "officina",
+      "name": "Guida del Crinale",
+      "type": "Champion",
+      "domains": ["Body"],
+      "energy": 2,
+      "power": 1,
+      "might": 3,
+      "health": 4,
+      "rules_text": "[PASSO_LEGGERO] (Si mette in marcia senza aspettare.)"
+    },
+    {
+      "id": "ricognitore",
+      "set": "officina",
+      "name": "Ricognitore di Rame",
+      "type": "Unit",
+      "domains": ["Body"],
+      "energy": 1,
+      "might": 1,
+      "health": 2,
+      "keywords": ["PASSO_LEGGERO"]
+    },
+    {
+      "id": "sentinella",
+      "set": "officina",
+      "name": "Sentinella del Ponte",
+      "type": "Unit",
+      "domains": ["Body"],
+      "energy": 2,
+      "might": 2,
+      "health": 3,
+      "keywords": ["RIVESTIMENTO"]
+    },
+    {
+      "id": "corriere",
+      "set": "officina",
+      "name": "Corriere di Scorta",
+      "type": "Unit",
+      "domains": ["Body"],
+      "energy": 2,
+      "might": 2,
+      "health": 2,
+      "rules_text": "[IMPULSO_DI_SCORTA] (Alimenta una piccola riserva.)"
+    },
+    {
+      "id": "onda",
+      "set": "officina",
+      "name": "Onda di Risonanza",
+      "type": "Spell",
+      "domains": ["Body"],
+      "energy": 2,
+      "rules_text": "[Reaction] Scegli fino a due unità nemiche, infliggi 2 danni a ciascuna."
+    },
+    {
+      "id": "lanterna",
+      "set": "officina",
+      "name": "Lanterna del Turno",
+      "type": "Gear",
+      "domains": ["Body"],
+      "energy": 2,
+      "rules_text": "A inizio turno: pesca una carta."
+    },
+    {
+      "id": "runa-crinale",
+      "set": "officina",
+      "name": "Runa del Crinale",
+      "type": "Rune",
+      "domains": ["Body"]
+    }
+  ]
+}

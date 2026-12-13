@@ -1,0 +1,11 @@
+Nome: Officina del Crinale
+Leggenda: presidio
+Campione scelto: guida
+[Main Deck]
+8 ricognitore
+8 sentinella
+8 corriere
+8 onda
+8 lanterna
+[Rune Deck]
+12 runa-crinale

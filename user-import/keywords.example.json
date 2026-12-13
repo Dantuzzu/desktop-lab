@@ -1,0 +1,17 @@
+{
+  "keywords": [
+    {"id":"SCATTO_TATTICO","name":"Scatto tattico","maps_to":"RAPIDO"},
+    {"id":"RIVESTIMENTO","name":"Rivestimento","maps_to":"BARRIERA"},
+    {"id":"PASSO_OBLIQUO","name":"Passo obliquo","maps_to":"MOBILITA"},
+    {"id":"CORAZZA","name":"Corazza","maps_to":"DEVIAZIONE","value":2},
+    {
+      "id":"IMPULSO_DI_SCORTA",
+      "name":"Impulso di scorta",
+      "descrizione":"Quando la giochi ottieni 1 energia.",
+      "reminders":["Carica accumulata."],
+      "effects":[
+        {"trigger":"ALLA_GIOCATA","target":"NESSUNO","actions":[{"type":"GUADAGNA_ENERGIA","value":1}]}
+      ]
+    }
+  ]
+}

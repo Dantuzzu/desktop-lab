@@ -1,0 +1,21 @@
+{
+  "set": {"test": "Fixture tecnica"},
+  "formato": {"copieMassime": 40},
+  "keywords": [
+    {"id":"impulso", "name":"Impulso", "effects":[
+      {"trigger":"ALLA_GIOCATA", "target":"NESSUNO", "actions":[{"type":"GUADAGNA_ENERGIA","value":1}]}
+    ]}
+  ],
+  "cards": [
+    {"id":"l", "set":"test", "name":"Leggenda L", "type":"Legend", "domains":["Fury"], "energy":0, "power":0},
+    {"id":"c", "set":"test", "name":"Campione C", "type":"Champion", "domains":["Fury"],
+      "energy":2, "power":1, "might":3, "health":4, "keywords":["RAPIDO","ASSALTO","impulso"],
+      "effects":[{"trigger":"ALLA_GIOCATA","target":{"type":"UNITA_NEMICA","ready":true},
+        "actions":[{"type":"INFLIGGI_DANNI","value":1}]}]},
+    {"id":"u", "set":"test", "name":"Unità U", "type":"Unit", "domains":["Fury"],
+      "energy":1, "power":0, "might":2, "health":2, "keywords":["RAPIDO"],
+      "effects":[{"trigger":"ALLA_MORTE_UNITA","target":"NESSUNO","actions":[{"type":"PESCA_CARTE","value":1}]}]},
+    {"id":"r", "set":"test", "name":"Runa R", "type":"Rune", "domains":["Fury"], "energy":0, "power":0}
+  ],
+  "decks": [{"name":"Mazzo di verifica","legend":"l","chosen_champion":"c","main_deck":{"u":40},"rune_deck":{"r":12}}]
+}

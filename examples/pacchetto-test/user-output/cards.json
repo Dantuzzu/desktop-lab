@@ -1,0 +1,227 @@
+{
+  "set": {
+    "officina": "Officina del Crinale"
+  },
+  "formato": {
+    "copieMassime": 8
+  },
+  "keywords": [
+    {
+      "id": "PASSO_LEGGERO",
+      "name": "Passo leggero",
+      "maps_to": "RAPIDO",
+      "reminders": [
+        "Si mette in marcia senza aspettare."
+      ]
+    },
+    {
+      "id": "RIVESTIMENTO",
+      "name": "Rivestimento",
+      "maps_to": "BARRIERA"
+    },
+    {
+      "id": "IMPULSO_DI_SCORTA",
+      "name": "Impulso di scorta",
+      "reminders": [
+        "Alimenta una piccola riserva."
+      ],
+      "effects": [
+        {
+          "trigger": "ALLA_GIOCATA",
+          "target": "NESSUNO",
+          "actions": [
+            {
+              "type": "GUADAGNA_ENERGIA",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "presidio",
+      "set": "officina",
+      "name": "Patto del Crinale",
+      "type": "Legend",
+      "domains": [
+        "Body"
+      ],
+      "rules_text": "A inizio turno: ottieni 1 energia.",
+      "reaction": false,
+      "token": false,
+      "keywords": [],
+      "effects": [
+        {
+          "innesco": "INIZIO_TURNO",
+          "bersaglio": {
+            "tipo": "NESSUNO"
+          },
+          "azioni": [
+            {
+              "tipo": "GUADAGNA_ENERGIA",
+              "valore": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guida",
+      "set": "officina",
+      "name": "Guida del Crinale",
+      "type": "Champion",
+      "domains": [
+        "Body"
+      ],
+      "energy": 2,
+      "power": 1,
+      "might": 3,
+      "health": 4,
+      "rules_text": "[PASSO_LEGGERO] (Si mette in marcia senza aspettare.)",
+      "reaction": false,
+      "token": false,
+      "keywords": [
+        {
+          "tipo": "PASSO_LEGGERO"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "ricognitore",
+      "set": "officina",
+      "name": "Ricognitore di Rame",
+      "type": "Unit",
+      "domains": [
+        "Body"
+      ],
+      "energy": 1,
+      "might": 1,
+      "health": 2,
+      "rules_text": "",
+      "reaction": false,
+      "token": false,
+      "keywords": [
+        {
+          "tipo": "PASSO_LEGGERO"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "sentinella",
+      "set": "officina",
+      "name": "Sentinella del Ponte",
+      "type": "Unit",
+      "domains": [
+        "Body"
+      ],
+      "energy": 2,
+      "might": 2,
+      "health": 3,
+      "rules_text": "",
+      "reaction": false,
+      "token": false,
+      "keywords": [
+        {
+          "tipo": "RIVESTIMENTO"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "corriere",
+      "set": "officina",
+      "name": "Corriere di Scorta",
+      "type": "Unit",
+      "domains": [
+        "Body"
+      ],
+      "energy": 2,
+      "might": 2,
+      "health": 2,
+      "rules_text": "[IMPULSO_DI_SCORTA] (Alimenta una piccola riserva.)",
+      "reaction": false,
+      "token": false,
+      "keywords": [
+        {
+          "tipo": "IMPULSO_DI_SCORTA"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "onda",
+      "set": "officina",
+      "name": "Onda di Risonanza",
+      "type": "Spell",
+      "domains": [
+        "Body"
+      ],
+      "energy": 2,
+      "rules_text": "[Reaction] Scegli fino a due unità nemiche, infliggi 2 danni a ciascuna.",
+      "reaction": true,
+      "token": false,
+      "keywords": [],
+      "effects": [
+        {
+          "innesco": "ALLA_GIOCATA",
+          "bersaglio": {
+            "tipo": "UNITA_NEMICA",
+            "finoA": 2
+          },
+          "azioni": [
+            {
+              "tipo": "INFLIGGI_DANNI",
+              "valore": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lanterna",
+      "set": "officina",
+      "name": "Lanterna del Turno",
+      "type": "Gear",
+      "domains": [
+        "Body"
+      ],
+      "energy": 2,
+      "rules_text": "A inizio turno: pesca una carta.",
+      "reaction": false,
+      "token": false,
+      "keywords": [],
+      "effects": [
+        {
+          "innesco": "INIZIO_TURNO",
+          "bersaglio": {
+            "tipo": "NESSUNO"
+          },
+          "azioni": [
+            {
+              "tipo": "PESCA_CARTE",
+              "valore": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runa-crinale",
+      "set": "officina",
+      "name": "Runa del Crinale",
+      "type": "Rune",
+      "domains": [
+        "Body"
+      ],
+      "rules_text": "",
+      "reaction": false,
+      "token": false,
+      "keywords": [],
+      "effects": []
+    }
+  ]
+}

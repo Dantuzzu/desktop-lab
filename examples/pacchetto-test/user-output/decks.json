@@ -1,0 +1,19 @@
+{
+  "mazzi": [
+    {
+      "nome": "Officina del Crinale",
+      "legend": "presidio",
+      "champion": "guida",
+      "main": {
+        "ricognitore": 8,
+        "sentinella": 8,
+        "corriere": 8,
+        "onda": 8,
+        "lanterna": 8
+      },
+      "rune": {
+        "runa-crinale": 12
+      }
+    }
+  ]
+}

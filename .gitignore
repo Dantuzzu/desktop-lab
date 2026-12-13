@@ -1,0 +1,28 @@
+# Dati utente e risultati generati nella cartella principale.
+/user-import/*
+!/user-import/keywords.example.json
+/user-output/
+/distribuzione/
+
+# Dipendenze, cache e strumenti locali.
+/node_modules/
+/coverage/
+/.cache/
+/.claude/
+/.codex/
+/.vscode/
+
+# Credenziali, temporanei e artefatti di distribuzione.
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+*.temp
+*.bak
+*.zip
+*.exe
+*.lnk
+.DS_Store
+Thumbs.db
+Desktop.ini

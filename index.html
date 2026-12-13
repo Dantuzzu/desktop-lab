@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111512">
+  <title>Tavolo TCG</title>
+  <link rel="stylesheet" href="/src/stile.css">
+</head>
+<body>
+  <header class="testata">
+    <a class="marchio" href="#partita"><span class="marchio-simbolo" aria-hidden="true">◆</span><span class="marchio-nome"><strong>Riftbound</strong><small>Tavolo TCG</small></span></a>
+    <nav aria-label="Navigazione">
+      <a href="#partita">Partita</a><a href="#mazzi">Mazzi</a><a href="#collezione">Collezione</a><a href="#negozio">Negozio</a><a href="#profilo">Profilo</a>
+      <button id="regole" type="button">Regolamento</button>
+    </nav>
+    <div id="saldo-testata"></div>
+    <div class="comandi-testata"><button id="audio" type="button" aria-pressed="false" title="Attiva o disattiva musica ed effetti sonori">Audio spento</button>
+    <button id="impostazioni" type="button" aria-label="Impostazioni" title="Impostazioni">⚙</button></div>
+  </header>
+  <main id="app"></main>
+  <div id="effetti-visivi" aria-hidden="true"></div>
+  <dialog id="dialogo"><form method="dialog"><button class="chiudi" aria-label="Chiudi">×</button></form><div id="regolamento"></div></dialog>
+  <dialog id="dialogo-impostazioni" aria-labelledby="titolo-impostazioni"><form method="dialog"><button class="chiudi" aria-label="Chiudi impostazioni">×</button></form>
+    <h2 id="titolo-impostazioni" class="targa-araldica">Impostazioni</h2><div class="pulsanti">
+      <button id="audio-impostazioni" type="button" aria-pressed="false">Audio spento</button><a class="comando-araldico" href="#profilo">Vai al profilo</a></div>
+    <div class="mixer-audio" role="group" aria-label="Volumi audio">
+      <label>Volume generale <input type="range" min="0" max="100" step="1" value="75" data-volume="master"><output>75%</output></label>
+      <label>Musica di sottofondo <input type="range" min="0" max="100" step="1" value="26" data-volume="musica"><output>26%</output></label>
+      <label>Effetti sonori <input type="range" min="0" max="100" step="1" value="65" data-volume="effetti"><output>65%</output></label>
+    </div><p id="traccia-audio"></p><p id="stato-audio" role="status"></p></dialog>
+  <audio id="musica-gioco" preload="none" hidden></audio>
+  <dialog id="anteprima-dialogo" aria-label="Anteprima carta"><form method="dialog"><button class="chiudi" aria-label="Chiudi l’anteprima">×</button></form><div id="anteprima-carta"></div></dialog>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

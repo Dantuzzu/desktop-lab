@@ -1,0 +1,1 @@
+{"name":"tavolo-tcg","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node server.js","test":"node --test","convert:cards":"node tools/cli.mjs cards","convert:decks":"node tools/cli.mjs decks"},"devDependencies":{"electron":"45.7.0"}}

@@ -1,0 +1,43 @@
+{
+  "set": {
+    "officina": "Officina del Crinale"
+  },
+  "formato": {
+    "copieMassime": 8
+  },
+  "keywords": [
+    {
+      "id": "PASSO_LEGGERO",
+      "name": "Passo leggero",
+      "maps_to": "RAPIDO",
+      "reminders": [
+        "Si mette in marcia senza aspettare."
+      ]
+    },
+    {
+      "id": "RIVESTIMENTO",
+      "name": "Rivestimento",
+      "maps_to": "BARRIERA"
+    },
+    {
+      "id": "IMPULSO_DI_SCORTA",
+      "name": "Impulso di scorta",
+      "reminders": [
+        "Alimenta una piccola riserva."
+      ],
+      "effects": [
+        {
+          "trigger": "ALLA_GIOCATA",
+          "target": "NESSUNO",
+          "actions": [
+            {
+              "type": "GUADAGNA_ENERGIA",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": []
+}
