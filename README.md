@@ -1,32 +1,74 @@
 # Tavolo TCG
 
-Simulatore locale in italiano con catalogo esterno. Carica un file JSON con carte e mazzi, poi gioca contro l’IA o alternati con un’altra persona sullo stesso dispositivo. Il tavolo mostra la mano del giocatore che ha la priorità e copre quella dell’altro.
+## Gioca su Windows
 
-## Avvio
+1. Scarica lo ZIP per Windows x64 dalle [Release pubbliche](https://github.com/Dantuzzu/desktop-lab/releases/latest).
+2. Estrai l’intera cartella dallo ZIP.
+3. Apri **Tavolo TCG.exe** nella cartella estratta, oppure usa il collegamento al programma se lo hai già creato.
 
-Apri un terminale nella cartella del progetto con Node.js 22 o successivo.
-
-```sh
-npm install
-npm test
-npm run dev
-```
-
-Apri [Tavolo TCG](http://127.0.0.1:5173) e usa **Importa carte e mazzi**. Puoi poi importare altre liste, costruirle nella vista **Mazzi** o esportarle in JSON. Il catalogo caricato rimane nella scheda corrente. I mazzi salvati usano lo spazio locale del browser e tornano disponibili importando lo stesso insieme di identificativi.
-
-Il progetto parte con un catalogo vuoto. Le quattro schede astratte in `test/fixture.json` servono alla suite automatica. Il server pubblica solo l’interfaccia e ascolta su localhost.
-
-Se il catalogo locale dei sei precostruiti è stato generato, il server lo rende disponibile all’avvio. Seleziona i due mazzi e premi **Gioca contro il bot**. Il browser ricorda l’ultimo abbinamento per quel catalogo. **Impostazioni partita** contiene importazione, seme, soglia e **Due giocatori locali**. A fine partita, **Rivincita** riusa mazzi e modalità con un nuovo seme, mentre **Cambia mazzi** torna alla selezione.
+Il gioco funziona offline dopo il download. I sei precostruiti, le illustrazioni, la musica, le regole e l’economia locale sono inclusi. Puoi giocare senza terminale e senza scaricare o importare altri file. In **Mazzi** puoi consultare i precostruiti. Per giocare scegli tra quelli sbloccati dal tuo profilo. Il bot può usare tutti e sei.
 
 Durante la partita, passa il puntatore su una carta o portala a fuoco con Tab per aggiornare la scheda a lato. **Ispeziona carta** apre la scheda anche su schermi stretti. Con una carta a fuoco puoi aprirla premendo **I** e chiuderla con **Esc**. La scheda mostra le statistiche correnti delle unità sul tavolo e rispetta la visibilità delle carte coperte.
 
-La plancia separa le postazioni dei giocatori, le tre corsie, la mano e il leggio. Ogni postazione ha pile distinte per mazzo, scarti ed esilio e una zona rune con due file per pronte ed esaurite. Apri **Scarti** o **Esilio** per ispezionare le carte visibili. Durante uno scontro, il campo distingue attacco e difesa e la catena mostra per prima l’azione che si risolve per prima. Carte in mano, unità e anteprima usano la stessa fonte visiva. Il convertitore conserva riferimento immagine, orientamento e rarità disponibili. Le stampe del CDN riconosciuto sono mostrate come illustrazioni ritagliate, con i valori e il testo italiano resi dalla UI. Non vengono incluse nel pacchetto del simulatore. Per una tua immagine, usa un nome semplice come `scout.webp` in `user-import/illustrazioni/` e indica URL`scout.webp` in `artworkUrl`. In assenza di un riferimento ammesso o in caso di mancato caricamento, resta la tavola vettoriale originale generata in locale.
+La plancia separa le postazioni dei giocatori, le tre corsie, la mano e il leggio. Ogni postazione ha pile distinte per mazzo, scarti ed esilio e una zona rune con due file per pronte ed esaurite. Apri **Scarti** o **Esilio** per ispezionare le carte visibili. Durante uno scontro, il campo distingue attacco e difesa e la catena mostra per prima l’azione che si risolve per prima. Carte in mano, unità e anteprima usano la stessa fonte visiva.
 
 Le illustrazioni vettoriali sono generate nel browser da nome, identificativo, domini, tipo e sottotipi. Non richiedono immagini di terzi o connessione a servizi esterni. I sottotipi sono facoltativi nei dati locali e si possono indicare con una lista di stringhe in `sottotipi` (alias `subtypes`).
 
 Il tavolo segnala danni, barriere, conquiste, pescate, catena, carte coperte e permanenti temporanei a partire dagli esiti del motore. Le notifiche non interrompono la partita. Con la riduzione del movimento attiva, restano leggibili senza spostamenti o ingrandimenti.
 
-Nella schermata iniziale puoi importare direttamente un catalogo o una lista di mazzi in JSON. Se aggiungi una lista a un catalogo già caricato, il primo nuovo mazzo è selezionato per te. Contro il bot, l’apertura entra nello schieramento quando ripristino, canalizzazione e pesca sono automatici. **Inizia turno** applica lo stesso flusso e si ferma quando il motore richiede una scelta o una risposta.
+Contro il bot, l’apertura entra nello schieramento quando ripristino, canalizzazione e pesca sono automatici. **Inizia turno** applica lo stesso flusso e si ferma quando il motore richiede una scelta o una risposta.
+
+### Tutorial giocabile
+
+Da **Nuova partita**, apri **Tutorial**. Le prove usano mazzi didattici e una partita deterministica, anche quando il catalogo locale non è disponibile. Segui i bordi evidenziati e usa la mano, i comandi e i bersagli del tavolo. Puoi osservare il risultato di ogni azione prima di proseguire. **Indietro**, **Avanti** e **Salta passaggio** caricano la posizione prevista per il passaggio scelto. **Esci dal tutorial** riporta alla schermata normale.
+
+### Profilo ed economia locale
+
+Al primo avvio, crea un profilo con il nome giocatore. La sezione **Profilo** mostra saldo, partite concluse, vittorie, sconfitte, percentuale di vittorie, grado e avversari ordinati per frequenza. In **Due giocatori locali**, il profilo corrisponde al primo giocatore. Inserisci il nome dell'ospite nelle impostazioni della partita. Contro l'IA l'avversario è **Bot**.
+
+Ogni vittoria vale **1,00 € virtuale**. La prima vittoria della giornata locale aggiunge **1,00 € virtuale**. Il saldo è memorizzato in centesimi e non è convertibile in denaro. Tutorial e partite interrotte sono esclusi. Il grado passa da Novizio a Esploratore, Veterano e Maestro rispettivamente dopo 3, 10 e 20 vittorie. Nell'app Windows il profilo è nell'archivio utente dell'app e resta disponibile quando si cambia cartella di installazione sullo stesso account Windows. Il profilo del browser è separato.
+
+### Account, mazzo iniziale e negozio
+
+Crea un account locale con un avatar oppure accedi a uno esistente. Per un nuovo account seguono il benvenuto e la scelta di uno dei sei precostruiti gratuiti, in due schermate separate. Il passaggio raggiunto è salvato e il gioco si apre direttamente quando il mazzo è già stato riscattato. Ogni account può riscattare un solo mazzo iniziale. Il nome identifica il profilo sul dispositivo. In **Profilo** puoi cambiare account o crearne un altro. I profili delle versioni precedenti conservano saldo e risultati e possono riscattare il loro mazzo iniziale al primo accesso.
+
+Il **Negozio** mostra i prezzi in euro virtuali. I precostruiti riscattati o comprati appaiono tra i tuoi mazzi. Il bot può usare tutti i precostruiti presenti nel catalogo.
+
+La build locale con la vetrina si genera con `node tools/distribuzione.mjs build 1.2.0`.
+
+
+### Copie possedute e Jolly
+
+Ogni precostruito costa **15,00 € virtuali**. Il primo mazzo è gratuito. Entrambi aggiungono Leggenda, Campione scelto, mazzo principale, rune e campi alla Collezione. Le copie oltre il tetto di tre per carta diventano Jolly della stessa rarità. Epica e Mitica condividono un contatore. Le schede senza rarità dichiarata usano Comune.
+
+In **Collezione**, un Jolly forgia una copia della rarità corrispondente fino a tre copie. Il tetto è dell’inventario e non cambia la composizione dei mazzi, incluso il mazzo rune. I precostruiti già posseduti prima di questo aggiornamento sono accreditati una sola volta. Il prezzo futuro di una bustina è configurato a **4,00 € virtuali**.
+
+Compilazione locale aggiornata: `node tools/distribuzione.mjs build 1.3.0`.
+
+Il profilo mostra **50 XP per vittoria** e la progressione tra le soglie del grado già esistenti. Il completamento conta le carte distinte possedute sul catalogo caricato. Lo storico mostra l’ultimo risultato disponibile e il bonus giornaliero, se registrato.
+
+Compilazione locale con il restyling: `node tools/distribuzione.mjs build 1.4.0`.
+
+### Audio
+
+L’audio è spento al primo avvio. Il pulsante nella testata attiva o disattiva musica ed effetti. In **Impostazioni** puoi regolare volume generale, musica ed effetti da 0 a 100. I tre valori e lo stato acceso/spento sono salvati in locale per dispositivo. Al successivo avvio con audio acceso, il primo clic o tasto utile abilita la riproduzione.
+
+La musica usa tre MP3 locali a licenza libera, mescolati a ogni giro senza ripetizioni consecutive. I crediti sono in `src/musica/CREDITI.txt` e nella cartella Windows. Il vecchio arpeggio resta come ripiego se i file musicali non sono disponibili. Impostando a zero la musica lasci attivi gli effetti, e viceversa. Il volume generale agisce su entrambi.
+
+Compilazione locale con l’audio: `node tools/distribuzione.mjs build 1.5.0`.
+
+
+## Documentazione tecnica
+
+Per lo sviluppo usa Node.js 22 o successivo. Dalla radice del progetto esegui:
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Apri [il simulatore in locale](http://127.0.0.1:5173). Il Tutorial usa schede didattiche interne e funziona anche prima di generare il catalogo dei precostruiti. I convertitori e le fixture sono strumenti di sviluppo.
 
 ## Formato JSON
 
@@ -77,7 +119,7 @@ Un elemento di `effects` dichiara `trigger`, `target`, `actions` e, facoltativam
 
 **Visione e campo libero.** `VISIONE` (valore 1, bersaglio `NESSUNO`, unica azione dell’effetto, di solito facoltativo alla giocata) mostra al proprietario la prima carta del mazzo principale: «Ricicla in fondo al mazzo» la sposta in fondo, «Lasciala in cima» la lascia dov’è. Solo il proprietario ne legge il nome nella riga guida; la cronaca resta neutra. Con il mazzo vuoto non succede nulla. La parola chiave «Vision» va definita nel dizionario locale con questo effetto. Un’unità con `openBattlefield: true` (alias `campoLibero`) può essere giocata anche su un campo libero, cioè senza unità e quindi senza controllo (regola 170.11.c): ogni campo libero è una mossa distinta con il campo `pos`. Arrivando su un campo vuoto l’unità lo conquista subito; giocare non è uno spostamento e non innesca `AL_MOVIMENTO`. Se alla risoluzione il campo non è più libero, l’unità arriva comunque e parte lo scontro, con chi l’ha giocata come attaccante.
 
-**Campi di battaglia.** Un mazzo può indicare `battlefields` (alias `campi`): da 1 a 3 campi diversi, separati dal mazzo principale. All’inizio della partita ogni giocatore pesca a caso uno dei propri campi, in modo deterministico con il seme della partita (regola 488.5.a): quello del primo giocatore va nella prima posizione, quello del secondo nella seconda, e il terzo campo resta generico o è quello di `formato.campi`. I punti restano 1, 1 e 2 per posizione, salvo `battlefield_points` della carta. Divergenza dal Duello ufficiale (2 campi da 1 punto): il tavolo mantiene 3 campi. Le abilità di un campo usano gli inneschi `CONQUISTA_QUI` («When you conquer here»), `TENUTA_QUI` («When you hold here», insieme al punto di tenuta) e `DIFESA_QUI` («When you defend here», all’apertura dello scontro, per chi difende), che valgono per il giocatore che conquista, tiene o difende, a prescindere da chi ha portato il campo. Le aure di un campo hanno bersaglio `{"type":"QUALSIASI_UNITA","all":true,"here":true}` e valgono per le unità di entrambi i giocatori che si trovano lì: modifiche di statistiche oppure `BONUS_DANNI`, che aumenta di `value` ogni istanza di danno di incantesimi e abilità di qualsiasi giocatore contro quelle unità (non il combattimento) e si somma agli altri bonus. Un effetto con `atEndOfTurn: true` (alias `aFineTurno`) si risolve alla fine del turno in cui scatta. `VITTORIA` fa vincere subito il controllore dell’effetto. Su `POTENZIA_STATISTICHE`, `thisCombat: true` (alias `fineScontro`) fa durare il bonus fino alla chiusura dello scontro. Nell’editor dei mazzi la sezione dei campi accetta al massimo 3 campi diversi; sul tavolo il titolo del campo mostra il testo in italiano e «Campo di Giocatore N».
+**Campi di battaglia.** Un mazzo può indicare `battlefields` (alias `campi`): da 1 a 3 campi diversi, separati dal mazzo principale. All’inizio della partita ogni giocatore pesca a caso uno dei propri campi, in modo deterministico con il seme della partita (regola 488.5.a): quello del primo giocatore va nella prima posizione, quello del secondo nella seconda, e il terzo campo resta generico o è quello di `formato.campi`. I punti restano 1, 1 e 2 per posizione, salvo `battlefield_points` della carta. Divergenza dal Duello ufficiale (2 campi da 1 punto): il tavolo mantiene 3 campi. Le abilità di un campo usano gli inneschi `CONQUISTA_QUI` («When you conquer here»), `TENUTA_QUI` («When you hold here», insieme al punto di tenuta) e `DIFESA_QUI` («When you defend here», all’apertura dello scontro, per chi difende), che valgono per il giocatore che conquista, tiene o difende, a prescindere da chi ha portato il campo. Le aure di un campo hanno bersaglio `{"type":"QUALSIASI_UNITA","all":true,"here":true}` e valgono per le unità di entrambi i giocatori che si trovano lì: modifiche di statistiche oppure `BONUS_DANNI`, che aumenta di `value` ogni istanza di danno di incantesimi e abilità di qualsiasi giocatore contro quelle unità (non il combattimento) e si somma agli altri bonus. Un effetto con `atEndOfTurn: true` (alias `aFineTurno`) si risolve alla fine del turno in cui scatta. `VITTORIA` fa vincere subito il controllore dell’effetto. Su `POTENZIA_STATISTICHE`, `thisCombat: true` (alias `fineScontro`) fa durare il bonus fino alla chiusura dello scontro. Ogni lista accetta al massimo 3 campi diversi. Sul tavolo il titolo del campo mostra il testo in italiano e «Campo di Giocatore N».
 
 **Temporaneo, artefatti distrutti e Respingere.** `TEMPORANEO` (unica azione, su una singola unità) rende temporaneo il bersaglio; con `orGear: true` (alias `oArtefatto`) si può scegliere anche un artefatto in gioco di qualsiasi giocatore. All’inizio della fase iniziale del controllore, dopo il ripristino e prima degli altri inneschi della fase e del punteggio, le sue unità e i suoi artefatti temporanei muoiono. Un artefatto distrutto va negli scarti del proprietario e innesca i suoi effetti `ALLA_MORTE_UNITA` («distrutto»). Un effetto con `eachPlayer: true` (alias `ogniGiocatore`), bersaglio `UNITA_ALLEATA` e unica azione `DISTRUGGI_UNITA` fa scegliere prima a chi gioca la carta e poi all’avversario una propria unità; chi non ne ha non perde nulla e la carta si gioca anche senza unità. La parola chiave `RESPINGERE` (nel dizionario locale «Deflect» con `maps_to: RESPINGERE`) obbliga l’avversario a pagare 1 potere di qualsiasi dominio (dalla riserva o riciclando una runa) per scegliere l’unità con un incantesimo o un’abilità: senza potere disponibile non è un bersaglio valido. Gli effetti su tutte le unità o su un campo a scelta non pagano.
 
@@ -103,11 +145,11 @@ L’interfaccia, la cronaca, i pulsanti e i tooltip sono in italiano. Il testo d
 
 ## Regole e implementazione
 
-Le regole del simulatore, consultabili anche dall’interfaccia, usano tre campi, soglia predefinita di 8 punti, le rune secondo le Core Rules (regole 163–167, 315.4, 432 e 489.6): ogni turno si canalizzano 2 rune pronte, 3 alla prima canalizzazione del secondo giocatore, e tutte quelle rimaste se il mazzo delle rune ne ha meno. Il pagamento è automatico: usa prima la riserva (l’energia per soli incantesimi per prima), poi esaurisce rune pronte per l’energia, preferendo quelle dei domini da riciclare, e infine ricicla rune del dominio richiesto per il potere, prima quelle già esaurite. Una runa pronta può quindi dare 1 energia e 1 potere; la runa riciclata torna in fondo al mazzo delle rune e la cronaca riporta rune esaurite e riciclate. Le rune tornano pronte al ripristino del proprietario e restano utilizzabili nel turno avversario per le reazioni. La riserva (energia e potere ottenuti da effetti) si svuota all’inizio della fase di schieramento e a fine turno. Il regolamento usa una catena con risoluzione dall’ultima azione inserita. In uno scontro i colpi vanno alla prima unità avversaria rimasta per ogni ondata. I danni si curano al ripristino del proprietario. Il server serve solo file, quindi le partite e i dati importati restano nel browser.
+Le regole del simulatore, consultabili anche dall’interfaccia, usano tre campi, soglia predefinita di 8 punti, le rune secondo le Core Rules (regole 163–167, 315.4, 432 e 489.6): ogni turno si canalizzano 2 rune pronte, 3 alla prima canalizzazione del secondo giocatore, e tutte quelle rimaste se il mazzo delle rune ne ha meno. Il pagamento è automatico: usa prima la riserva (l’energia per soli incantesimi per prima), poi esaurisce rune pronte per l’energia, preferendo quelle dei domini da riciclare, e infine ricicla rune del dominio richiesto per il potere, prima quelle già esaurite. Una runa pronta può quindi dare 1 energia e 1 potere; la runa riciclata torna in fondo al mazzo delle rune e la cronaca riporta rune esaurite e riciclate. Le rune tornano pronte al ripristino del proprietario e restano utilizzabili nel turno avversario per le reazioni. La riserva (energia e potere ottenuti da effetti) si svuota all’inizio della fase di schieramento e a fine turno. Il regolamento usa una catena con risoluzione dall’ultima azione inserita. In uno scontro i colpi vanno alla prima unità avversaria rimasta per ogni ondata. I danni si curano al ripristino del proprietario. Il server serve solo file, quindi le partite e il profilo restano sul dispositivo.
 
 - `src/data/carica.js` normalizza e valida il JSON prima di creare un catalogo utilizzabile.
 - `src/engine.js` espone `creaMotore(carte, formato)`. Ogni istanza usa il proprio catalogo. Il risultato di una mossa contiene lo stato aggiornato e gli eventi, oppure un errore con lo stato in ingresso intatto.
-- `src/app.js` collega tavolo, collezione ed editor mazzi al motore. `src/bot.js` valuta le sole mosse dichiarate legali dal motore.
+- `src/app.js` collega tavolo, collezione e consultazione dei mazzi al motore. `src/bot.js` valuta le sole mosse dichiarate legali dal motore.
 - `src/data/schema.d.ts` documenta i tipi normalizzati. Estendi i codici e l’interprete insieme, coprendo i nuovi comportamenti con test.
 
 ## Test, audit e catalogo dei precostruiti
@@ -120,7 +162,7 @@ node ../../work/audit-precon.mjs --offline --testi --keywords user-import/keywor
 node tools/genera-precon.mjs
 ```
 
-L’audit offline del progetto usa la copia delle liste e delle schede in `user-import/precon/fonte.json`, il dizionario locale e le eventuali correzioni in `user-import/correzioni.json`. Scrive i risultati in `user-import/diagnostica/`. Il generatore usa gli stessi dati, valida riferimenti e liste con il caricatore del tavolo e scrive `user-output/precon-completi.json` solo se tutti e sei i mazzi sono validi. In **Partita**, carica quel file con **Importa carte e mazzi**.
+L’audit offline del progetto usa la copia delle liste e delle schede in `user-import/precon/fonte.json`, il dizionario locale e le eventuali correzioni in `user-import/correzioni.json`. Scrive i risultati in `user-import/diagnostica/`. Il generatore usa gli stessi dati, valida riferimenti e liste con il caricatore del tavolo e scrive `user-output/precon-completi.json` solo se tutti e sei i mazzi sono validi. Avvia il server di sviluppo per caricare automaticamente il catalogo integrato.
 
 ## Convertire dati locali
 
@@ -129,16 +171,13 @@ Per una prova già pronta, dalla cartella del simulatore esegui:
 ```sh
 npm run convert:cards -- --root examples/pacchetto-test
 npm run convert:decks -- --root examples/pacchetto-test
-npm run dev
 ```
 
 Il pacchetto **Officina del Crinale** contiene un dizionario [keywords.json](examples/pacchetto-test/user-import/keywords.json), otto [schede originali](examples/pacchetto-test/user-import/cards/officina.json) e una [lista testuale](examples/pacchetto-test/user-import/decks/officina.txt). Passo leggero e Rivestimento collegano due comportamenti del motore. Impulso di scorta definisce un innesco con un’azione propria. Il Corriere mostra anche come autorizzare un promemoria per un singolo marcatore.
 
-Nel tavolo importa [cards.json](examples/pacchetto-test/user-output/cards.json) con **Importa carte e mazzi**, poi [decks.json](examples/pacchetto-test/user-output/decks.json) con **Importa solo mazzi**. Puoi scegliere Officina del Crinale per entrambi i lati. Il mazzo ha 40 carte principali e 12 rune. Il suo formato imposta otto copie massime per carta principale per permettere una prova con un catalogo ridotto.
+L’Officina del Crinale è un pacchetto di test. Controlla gli output con la suite automatica. Per mantenere i dati del gioco separati, il programma carica esclusivamente il catalogo integrato.
 
-1. Metti file `.json` in `user-import/cards/` e liste `.json`, `.txt` o `.deck` in `user-import/decks/`.
-2. Esegui `npm run convert:cards` e poi `npm run convert:decks` dalla cartella del progetto.
-3. Apri **Partita** e carica `user-output/cards.json` in **Importa carte e mazzi**, poi `user-output/decks.json` in **Importa solo mazzi**.
+Per lavorare su altre schede durante lo sviluppo, metti i file in `user-import/cards/` e le liste in `user-import/decks/`, poi esegui le due conversioni.
 
 | File in `user-output/` | Contenuto |
 |---|---|
@@ -214,97 +253,17 @@ Trascina una carta giocabile dalla mano sulla base, su un campo evidenziato o su
 
 L'illustrazione vettoriale locale è deterministica e rimane disponibile se la stampa è assente, rifiutata o non caricabile. La tavola locale di collaudo resta disponibile per le schede di prova. Le animazioni rispettano l'impostazione di sistema per la riduzione del movimento.
 
-### Tutorial giocabile
+### Compilazione e distribuzione per Windows
 
-Da **Nuova partita**, apri **Tutorial**. Le prove usano mazzi didattici e una partita deterministica, anche quando il catalogo locale non è disponibile. Segui i bordi evidenziati e usa la mano, i comandi e i bersagli del tavolo. Puoi osservare il risultato di ogni azione prima di proseguire. **Indietro**, **Avanti** e **Salta passaggio** caricano la posizione prevista per il passaggio scelto. **Esci dal tutorial** riporta alla schermata normale.
-
-### Profilo ed economia locale
-
-Al primo avvio, crea un profilo con il nome giocatore. La sezione **Profilo** mostra saldo, partite concluse, vittorie, sconfitte, percentuale di vittorie, grado e avversari ordinati per frequenza. In **Due giocatori locali**, il profilo corrisponde al primo giocatore. Inserisci il nome dell'ospite nelle impostazioni della partita. Contro l'IA l'avversario è **Bot**.
-
-Ogni vittoria vale **1,00 € virtuale**. La prima vittoria della giornata locale aggiunge **1,00 € virtuale**. Il saldo è memorizzato in centesimi e non è convertibile in denaro. Tutorial e partite interrotte sono esclusi. Il grado passa da Novizio a Esploratore, Veterano e Maestro rispettivamente dopo 3, 10 e 20 vittorie. Nell'app Windows il profilo è nell'archivio utente dell'app e resta disponibile quando si cambia cartella di installazione sullo stesso account Windows. Il profilo del browser è separato.
-
-### Compilazione per Windows
-
-Con Node.js e il catalogo locale a sei mazzi già generato, esegui da PowerShell:
+Genera prima il catalogo integrato e installa le dipendenze con `npm ci`. Esegui da PowerShell:
 
 ```powershell
-npm.cmd ci
-node node_modules/electron/install.js
-node tools/distribuzione.mjs build 1.1.0
+node tools/distribuzione.mjs build 1.7.2
+node tools/distribuzione.mjs zip 1.7.2
 ```
 
-Apri **distribuzione/Tavolo-TCG-1.1.0/Tavolo TCG.exe**. Per trasferirlo, conserva l'intera cartella. L'eseguibile avvia una finestra propria e include il catalogo, gli atlanti locali e i disegni procedurali. Le stampe del catalogo servite dal CDN sono facoltative: quando manca Internet si vedono le illustrazioni locali. Eventuali immagini in `user-import/illustrazioni` entrano nella compilazione. La compilazione non registra né invia una versione.
-
-### Aggiornamenti su richiesta
-
-Registra la versione **dopo** aver inviato la cartella agli amici:
-
-```powershell
-node tools/distribuzione.mjs registra 1.1.0
-```
-
-Quando vuoi preparare un aggiornamento, compila una nuova versione e genera lo ZIP:
-
-```powershell
-node tools/distribuzione.mjs build 1.2.0
-node tools/distribuzione.mjs update 1.2.0
-```
-
-Lo ZIP contiene i file nuovi o modificati e i manifesti SHA-256. Comprende lo script **Applica aggiornamento.ps1**. Dopo aver estratto l'archivio e chiuso il gioco, apri PowerShell nella cartella estratta ed esegui:
-
-```powershell
-& '.\Applica aggiornamento.ps1' -Installazione 'C:\Giochi\Tavolo-TCG-1.1.0' -Destinazione 'C:\Giochi\Tavolo-TCG-1.2.0'
-```
-
-Lo script controlla l'esatta versione di partenza e costruisce la nuova versione in una cartella separata. Il profilo resta nell'archivio utente. Dopo l'invio, usa `registra 1.2.0` per aggiornare il riferimento. Se un amico parte da una versione diversa da quella indicata nello ZIP, consegnagli la cartella completa compatibile.
-
-
-### Account, mazzo iniziale e negozio
-
-Crea un account locale con un avatar oppure accedi a uno esistente. Per un nuovo account seguono il benvenuto e la scelta di uno dei sei precostruiti gratuiti, in due schermate separate. Il passaggio raggiunto è salvato e il gioco si apre direttamente quando il mazzo è già stato riscattato. Ogni account può riscattare un solo mazzo iniziale. Il nome identifica il profilo sul dispositivo. In **Profilo** puoi cambiare account o crearne un altro. I profili delle versioni precedenti conservano saldo e risultati e possono riscattare il loro mazzo iniziale al primo accesso.
-
-Il **Negozio** mostra i prezzi in euro virtuali. I precostruiti riscattati o comprati appaiono tra i tuoi mazzi. Il bot può usare tutti i precostruiti presenti nel catalogo. I mazzi personalizzati restano disponibili tramite l’editor e l’importazione.
-
-La build locale con la vetrina si genera con `node tools/distribuzione.mjs build 1.2.0`.
-
-
-### Copie possedute e Jolly
-
-Ogni precostruito costa **15,00 € virtuali**. Il primo mazzo è gratuito. Entrambi aggiungono Leggenda, Campione scelto, mazzo principale, rune e campi alla Collezione. Le copie oltre il tetto di tre per carta diventano Jolly della stessa rarità. Epica e Mitica condividono un contatore. Le schede senza rarità dichiarata usano Comune.
-
-In **Collezione**, un Jolly forgia una copia della rarità corrispondente fino a tre copie. Il tetto è dell’inventario e non cambia la composizione dei mazzi, incluso il mazzo rune. I precostruiti già posseduti prima di questo aggiornamento sono accreditati una sola volta. Il prezzo futuro di una bustina è configurato a **4,00 € virtuali**.
-
-Compilazione locale aggiornata: `node tools/distribuzione.mjs build 1.3.0`.
-
-Il profilo mostra **50 XP per vittoria** e la progressione tra le soglie del grado già esistenti. Il completamento conta le carte distinte possedute sul catalogo caricato. Lo storico mostra l’ultimo risultato disponibile e il bonus giornaliero, se registrato.
-
-Compilazione locale con il restyling: `node tools/distribuzione.mjs build 1.4.0`.
-
-### Audio
-
-L’audio è spento al primo avvio. Il pulsante nella testata attiva o disattiva musica ed effetti. In **Impostazioni** puoi regolare volume generale, musica ed effetti da 0 a 100. I tre valori e lo stato acceso/spento sono salvati in locale per dispositivo. Al successivo avvio con audio acceso, il primo clic o tasto utile abilita la riproduzione.
-
-La musica usa tre MP3 locali a licenza libera, mescolati a ogni giro senza ripetizioni consecutive. I crediti sono in `src/musica/CREDITI.txt` e nella cartella Windows. Il vecchio arpeggio resta come ripiego se i file musicali non sono disponibili. Impostando a zero la musica lasci attivi gli effetti, e viceversa. Il volume generale agisce su entrambi.
-
-Compilazione locale con l’audio: `node tools/distribuzione.mjs build 1.5.0`.
-
-
-### Distribuzione completa con la playlist
-
-```powershell
-node tools/distribuzione.mjs build 1.6.0
-node tools/distribuzione.mjs zip 1.6.0
-```
-
-Estrai l’intera cartella dallo ZIP e apri **Tavolo TCG.exe**. Il comando dello ZIP completo non aggiorna il registro delle versioni inviate.
-
-
-Compilazione con il nuovo accesso: `node tools/distribuzione.mjs build 1.7.0`.
-Archivio di distribuzione completo: `node tools/distribuzione.mjs zip 1.7.0`.
+Il comando di compilazione convalida i sei precostruiti e include il catalogo, gli atlanti locali, la playlist e il launcher. Il pacchetto ZIP contiene l’intera cartella. Per distribuire una nuova versione, allega lo ZIP completo alla relativa Release su GitHub.
 
 ### Icona del launcher
 
 L’emblema originale è in `src/grafica/icona-tavolo.png`. Per rigenerare l’ICO multirisoluzione usa `powershell -NoProfile -File tools/icona-windows.ps1`. La compilazione incorpora l’ICO nell’eseguibile Windows e controlla tutte le immagini della risorsa prima di produrre il pacchetto.
-
-Per la versione 1.7.1, usa `node tools/distribuzione.mjs build 1.7.1` e `node tools/distribuzione.mjs zip 1.7.1`.

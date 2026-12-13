@@ -11,9 +11,10 @@ protocol.registerSchemesAsPrivileged([{scheme:'tavolo',privileges:{standard:true
 async function avvia(){
   const radice=app.getAppPath();
   const {risorsaLocale,rispostaMusica}=await import(pathToFileURL(join(radice,'src/risorse-locali.js')).href);
-  const csp="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cmsassets.rgpub.io; object-src 'none'; base-uri 'none'; form-action 'self'";
+  const csp="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
   const partizione=verifica?'verifica':'persist:tavolo-tcg';
   const ambiente=session.fromPartition(partizione);
+  if(verifica)ambiente.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_richiesta,rispondi)=>rispondi({cancel:true}));
   ambiente.protocol.handle('tavolo',async richiesta=>{
     const url=new URL(richiesta.url);
     const risorsa=url.host==='gioco'&&richiesta.method==='GET'?risorsaLocale(url.pathname):null;
@@ -92,6 +93,19 @@ async function avvia(){
       (await attendi('[data-comando="avanti-introduzione"]')).click();
       await attendi('[data-iniziale]');
       (await attendi('[data-comando="conferma-iniziale"]:enabled')).click();
+      const avvio=await attendi('#avvia');
+      if(avvio.elements.mazzo.options.length!==1||avvio.elements.rivale.options.length!==6||
+        document.querySelector('input[type="file"]'))return false;
+      location.hash='mazzi';
+      const mazzi=await attendi('#mazzo-da-consultare');
+      if(mazzi.options.length!==6||document.querySelector('input[type="file"], textarea, [data-comando="esporta"]'))
+        return false;
+      location.hash='partita';
+      const nuova=await attendi('#avvia');
+      nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
+      const uscita=await attendi('[data-comando="uscita"]');
+      const conferma=window.confirm;
+      try{window.confirm=()=>true;uscita.click();}finally{window.confirm=conferma;}
       (await attendi('[data-comando="tutorial"]')).click();
       return (await attendi('#titolo-tutorial')).textContent==='Esplora il tavolo';
     })()`);

@@ -1,17 +1,17 @@
-import { tipi, parole, nomiParole, nomiDomini, validaMazzo, effettiItaliani } from './cards.js';
+import { tipi, parole, nomiParole, nomiDomini, effettiItaliani } from './cards.js';
 import { testoItaliano, spiegazioneParola } from './testo.js';
 import { creaMotore, fasi, nomi } from './engine.js';
 import { creaBot } from './bot.js';
 import { arteCarta, panorama, gestisciImmagini } from './art.js';
 import { regolamento } from './regole.js';
-import { preparaDati, preparaMazzi } from './data/carica.js';
+import { preparaCatalogoIntegrato } from './catalogo-integrato.js';
 import { preparaEffettiVisivi, mostraEffettiVisivi, destinazioniTrascinamento, rilevaUnita, animaUnita } from './effetti.js';
 import { iniziaTurno } from './flusso-partita.js';
 import { creaTutorial, partitaTutorial, mosseTutorial, giocaPassoTutorial } from './tutorial.js';
 
 import {leggiAccount,salvaAccount,accountAttivo,attivaAccount,aggiungiAccount,aggiornaAccount,
   avatarDisponibili,registraEsito,euro,faseAccesso,concludiIntroduzione} from './profilo.js';
-import {offertePer,mazziUtilizzabili,riscattaIniziale,acquistaMazzo} from './negozio.js';
+import {offertePer,riscattaIniziale,acquistaMazzo} from './negozio.js';
 import {ingresso,introduzione,sceltaMazzoIniziale,negozio,badgeProfilo} from './vetrina.js';
 import {economia} from './economia.js';
 import {schedaProfilo} from './scheda-profilo.js';
@@ -24,7 +24,6 @@ const saldoTestata=document.querySelector('#saldo-testata');
 gestisciImmagini(saldoTestata);
 const dialogo=document.querySelector('#dialogo');
 const dialogoCarta=document.querySelector('#anteprima-dialogo');
-const copia=structuredClone;
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 // Testo italiano composto dagli effetti interpretati; il testo originale resta consultabile nell'ispezione.
 const testoCarta=c=>testoItaliano(c,carte).join(' ');
@@ -40,43 +39,32 @@ function regoleCarta(c) {
 const descrizione=c=>[testoCarta(c),...regoleCarta(c).map(n=>n.nome+(n.testo?': '+n.testo:''))].filter(Boolean).join(' ');
 const nome=c=>c.nome+(c.titolo?' '+c.titolo:'');
 const dominiCarta=c=>c.domini.map(d=>nomiDomini[d]).join(' / ')||'Neutra';
-const somma=lista=>Object.values(lista).reduce((a,b)=>a+b,0);
-// Totale di una zona della bozza; nel mazzo principale conta anche il campione scelto.
-const totaleZona=zona=>somma(bozza[zona])+(zona==='main'&&bozza.champion&&carte[bozza.champion]?.tipo==='Champion'?1:0);
 const titoloSet=c=>set[c.set]??c.set;
 const svg=arteCarta;
 gestisciImmagini(app);
 gestisciImmagini(dialogoCarta);
-const pulisce=m=>({...m,nome:typeof m.nome==='string'?m.nome.trim().slice(0,70)||'Mazzo importato':'Mazzo importato'});
-let carte=Object.create(null), set=Object.create(null), formato={}, catalogo=null, importati=[];
+let carte=Object.create(null), set=Object.create(null), formato={}, catalogo=null, precostruiti=[];
 let nuovaPartita, mosseLegali, applicaAzione, giocatoreDiTurno, statistiche, azioneBot;
-const erroriMazzo=m=>validaMazzo(m,carte,formato);
-const offerte=()=>offertePer(importati,catalogo?.carte??carte);
-const opzioniMazzi=()=>mazziUtilizzabili([...importati,...salvati],profilo);
-const opzioniRivali=()=>[...importati,...salvati];
-const mazzoVuoto=()=>({
-  nome:'Nuovo mazzo',
-  legend:Object.values(carte).find(c=>c.tipo==='Legend')?.id??'',
-  champion:'',main:{},rune:{}
-});
-let salvati=[];
-let bozza, esito='', json='', mazzoScelto='0', rivaleScelto='0', soglia=8, seme=17;
+const offerte=()=>offertePer(precostruiti,catalogo?.carte??carte);
+const opzioniMazzi=()=>offerte().filter(o=>profilo?.mazzi.includes(o.id)).map(o=>o.mazzo);
+const opzioniRivali=()=>precostruiti;
+let mazzoConsultato='0', mazzoScelto='0', rivaleScelto='0', soglia=8, seme=17;
 let partita, selezionata, ispezionata, timer, azioni=[];
 let messaggioArchivio='', rivaleAutomatico=true;
-let chiaveSalvataggio, contestoCarta={}, trascinamento;
+let contestoCarta={}, trascinamento;
 let tutorial, catalogoInAttesa;
 let account={versione:2,attivo:null,profili:[]}, profilo, erroreProfilo='', esitoProfilo='', sessionePartita, nomeOspite='';
 let avatarScelto=avatarDisponibili[0], sceltaIniziale='', nomeProfilo='', gestioneAccount=false, messaggioNegozio='', messaggioCollezione='';
 try{account=leggiAccount(localStorage);profilo=accountAttivo(account);}catch{erroreProfilo='Non è stato possibile leggere il profilo locale.';}
 const idLocale=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-let errorePartita='', caricaCatalogo=true, revisioneCatalogo=0;
+let errorePartita='', caricaCatalogo=true;
 const etichettaGiocatore=p=>p===0&&!tutorial&&profilo?profilo.nome:rivaleAutomatico?(p===0?'Tu':'Bot'):(nomeOspite||nomi[p]);
 const chiaveMazzo=m=>JSON.stringify([m.nome,m.legend,m.champion,
   Object.entries(m.main).sort(),Object.entries(m.rune).sort(),[...(m.campi??[])].sort()]);
 // Indice in mano (−1 per il campione) della carta con costo aggiuntivo di cui si sta scegliendo come pagarlo.
 let giocataInSospeso=null;
 const prospettiva=()=>rivaleAutomatico?0:giocatoreDiTurno(partita);
-const filtri={mazzi:{set:'',dominio:'',tipo:'',costo:''},collezione:{set:'',dominio:'',tipo:'',costo:''}};
+const filtri={collezione:{set:'',dominio:'',tipo:'',costo:''}};
 const pagina=()=>['mazzi','collezione','profilo','negozio'].includes(location.hash.slice(1))?location.hash.slice(1):'partita';
 const op=(id,v,testo)=>'<option value="'+esc(id)+'"'+(String(id)===String(v)?' selected':'')+'>'+esc(testo)+'</option>';
 
@@ -252,12 +240,6 @@ function mossa(tipo,test=()=>true) {
   return azioni.findIndex(a=>a.tipo===tipo&&test(a));
 }
 const mossaAttr=i=>i>=0?'data-mossa="'+i+'"':'';
-function pannelloFile() {
-  return '<section class="config pannello"><h2>Dati di gioco</h2><p>Carica un catalogo JSON con le carte. Puoi includere i mazzi nello stesso file o caricarli a parte.</p>'+
-    '<div class="config-campi"><label>Importa carte e mazzi<input id="catalogo-esterno" type="file" accept=".json,application/json"></label>'+
-    '<label>Importa solo mazzi<input id="mazzi-esterni" type="file" accept=".json,application/json" '+(catalogo?'':'disabled')+'></label></div>'+
-    '<p role="status">'+esc(messaggioArchivio)+'</p></section>';
-}
 function ritrattoMazzo(mazzo){
   const leggenda=carte[mazzo?.legend];
   return leggenda?svg(leggenda):'';
@@ -274,9 +256,9 @@ function prepara() {
   return '<section class="sfida"><div class="intestazione-sfida"><h1>Nuova partita</h1><button type="button" data-comando="tutorial">Tutorial</button></div><form id="avvia">'+
     (opzioni.length?'<div class="sfida-mazzi">'+selettore('mazzo','Il tuo mazzo',mazzoScelto,opzioni)+
       '<span class="sfida-segno" aria-hidden="true">⚔</span>'+selettore('rivale','Mazzo del bot',rivaleScelto,rivali)+'</div>':
-      '<p>'+(caricaCatalogo?'Caricamento dei mazzi locali…':'Importa un catalogo con le carte per iniziare.')+'</p>')+
+      '<p>'+(caricaCatalogo?'Caricamento dei mazzi locali…':'I mazzi inclusi non sono disponibili.')+'</p>')+
     '<div class="sfida-comandi"><button class="primario" type="submit" value="ia"'+disabilitato+'>Gioca contro il bot</button>'+
-    '<label class="importa-rapido">Importa JSON<input id="importa-rapido" type="file" accept=".json,application/json" aria-label="Importa catalogo o mazzi JSON"></label></div>'+
+    '</div>'+
     (messaggioArchivio?'<p class="messaggio-importazione" role="status">'+esc(messaggioArchivio)+'</p>':'')+
     '<details class="impostazioni"><summary>Impostazioni partita</summary>'+
     '<div class="config-campi"><label>Punti per vincere<input name="soglia" type="number" min="1" max="30" value="'+soglia+'" required></label>'+
@@ -567,7 +549,7 @@ function filtriUI(vista) {
     options.map(([v,t])=>op(v,f[k],t)).join('')+'</select></label>').join('')+'</div>';
 }
 function collezione() {
-  if(!catalogo)return '<section class="pagina"><h1>Collezione</h1>'+pannelloFile()+'</section>';
+  if(!catalogo)return '<section class="pagina"><h1>Collezione</h1><p>Catalogo integrato non disponibile.</p></section>';
   const lista=filtra('collezione',Object.values(carte));
   const posseduti=offerte().filter(o=>profilo?.mazzi.includes(o.id));
   const inventario=profilo?.collezione??collezioneVuota();
@@ -587,45 +569,21 @@ function collezione() {
     }).join('')+'</div></section>';
 }
 function mazzi() {
-  if(!catalogo)return '<section class="pagina"><h1>Mazzi</h1>'+pannelloFile()+'</section>';
-  const legend=carte[bozza.legend];
-  const lista=filtra('mazzi',Object.values(carte).filter(c=>!c.pedina));
-  const errori=erroriMazzo(bozza);
-  const mod=(c,inc)=>'<button data-quantita="'+inc+'" data-id="'+c.id+'" aria-label="'+
-    (inc>0?'Aggiungi ':'Rimuovi ')+esc(c.nome)+'">'+(inc>0?'+':'−')+'</button>';
-  return '<section class="pagina"><h1>Mazzi</h1><div class="layout mazzi"><div class="pannello costruttore">'+
-    '<div class="filtri"><label>Nome<input id="nome-mazzo" maxlength="70" value="'+esc(bozza.nome)+'"></label>'+
-    '<label>Leggenda<select id="legend">'+Object.values(carte).filter(c=>c.tipo==='Legend').map(c=>op(c.id,bozza.legend,nome(c))).join('')+'</select></label>'+
-    '<label>Campione<select id="campione">'+Object.values(carte).filter(c=>c.tipo==='Champion'&&c.domini.every(d=>legend?.domini.includes(d))).map(c=>op(c.id,bozza.champion,nome(c))).join('')+'</select></label></div>'+
-    filtriUI('mazzi')+'<div class="catalogo">'+lista.map(c=>{
-      const compatibile=c.domini.every(d=>legend?.domini.includes(d));
-      const zona=c.tipo==='Rune'?'rune':'main';
-      const n=bozza[zona][c.id]??0;
-      // Il campione scelto occupa già una copia e un posto del mazzo principale.
-      const occupate=zona==='main'?n+(c.id===bozza.champion?1:0):n;
-      const inseribile=['Rune','Unit','Champion','Spell','Gear'].includes(c.tipo)&&!c.pedina;
-      // Campi di battaglia del mazzo: al massimo 3 campi diversi, una copia ciascuno.
-      if(c.tipo==='Battlefield'){
-        const dentro=(bozza.campi??[]).includes(c.id);
-        return '<div class="riga-carta"><button data-carta="'+c.id+'">'+miniatura(c)+'<strong>'+esc(c.nome)+'</strong><small>'+esc(tipi[c.tipo])+' · '+esc(titoloSet(c))+
-          '</small></button><span></span><span class="quantita">'+(dentro?mod(c,-1):'')+'<b>'+(dentro?1:0)+'</b>'+
-          (!dentro&&(bozza.campi??[]).length<3?mod(c,1):'')+'</span></div>';
-      }
-      return '<div class="riga-carta '+c.domini[0]+'"><button data-carta="'+c.id+'">'+miniatura(c)+'<strong>'+esc(c.nome)+'</strong><small>'+
-        esc(tipi[c.tipo])+' · '+esc(dominiCarta(c))+' · '+esc(titoloSet(c))+'</small></button><span>'+costo(c)+'</span>'+
-        (inseribile?'<span class="quantita">'+(n?mod(c,-1):'')+'<b>'+n+'</b>'+
-          (compatibile&&occupate<(zona==='rune'?12:formato.copieMassime)&&totaleZona(zona)<(zona==='rune'?12:60)?mod(c,1):'')+'</span>':'')+'</div>';
-    }).join('')+(lista.length?'':'<p>Nessuna carta corrispondente.</p>')+'</div></div>'+
-    '<aside class="lato"><section class="pannello gestione"><h2>Lista del mazzo</h2>'+
-    '<p><b>'+totaleZona('main')+'</b> principali, campione incluso · <b>'+somma(bozza.rune)+'</b> rune · <b>'+(bozza.campi?.length??0)+'</b> campi di battaglia</p>'+
-    (errori.length?'<ul class="errori">'+errori.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>':'<p class="valido">Mazzo valido</p>')+
-    '<label>Carica lista<select id="carica"><option value="">Scegli un mazzo</option>'+
-    opzioniMazzi().map((m,i)=>op(i,'',m.nome)).join('')+'</select></label>'+
-    '<div class="pulsanti"><button class="primario" data-comando="salva" '+(errori.length?'disabled':'')+'>Salva</button>'+
-    '<button data-comando="prova" '+(errori.length?'disabled':'')+'>Gioca con questo mazzo</button></div>'+
-    '<label>Lista JSON<textarea id="json" rows="5" spellcheck="false">'+esc(json)+'</textarea></label>'+
-    '<div class="pulsanti"><button data-comando="importa">Importa</button><button data-comando="esporta">Esporta</button></div>'+
-    '<p role="status">'+esc(esito)+'</p></section><div id="ispezione">'+ispezione(carte[ispezionata])+'</div></aside></div></section>';
+  const m=precostruiti[Number(mazzoConsultato)];
+  if(!m)return '<section class="pagina"><h1>Mazzi</h1><p>Catalogo integrato non disponibile.</p></section>';
+  const lista=(titolo,voci)=>'<h3>'+titolo+'</h3>'+voci.map(([id,n])=>{
+    const c=carte[id];
+    return '<div class="riga-carta"><button data-carta="'+id+'">'+miniatura(c)+'<strong>'+
+      esc(nome(c))+'</strong></button><span>'+n+' ×</span></div>';
+  }).join('');
+  return '<section class="pagina"><h1>Mazzi precostruiti</h1><div class="layout mazzi">'+
+    '<div class="pannello costruttore"><label>Mazzo<select id="mazzo-da-consultare">'+
+    precostruiti.map((mazzo,i)=>op(i,mazzoConsultato,mazzo.nome)).join('')+'</select></label>'+
+    '<p>'+(opzioniMazzi().includes(m)?'Disponibile per giocare':'Da sbloccare nel Negozio')+'</p>'+
+    lista('Leggenda',[[m.legend,1]])+lista('Campione scelto',[[m.champion,1]])+
+    lista('Mazzo principale',Object.entries(m.main))+lista('Rune',Object.entries(m.rune))+
+    lista('Campi di battaglia',(m.campi??[]).map(id=>[id,1]))+'</div>'+
+    '<aside class="lato"><div id="ispezione">'+ispezione(carte[ispezionata])+'</div></aside></div></section>';
 }
 function render() {
   const vista=pagina();
@@ -713,23 +671,6 @@ function iniziaTurnoUmano(){
   const p=giocatoreDiTurno(partita);
   if(partita.fase!=='ripristino'||mossa('avanza')<0)return;
   mostraEsito(iniziaTurno(partita,p,{applicaAzione,mosseLegali,giocatoreDiTurno}));
-}
-function salva() {
-  if(erroriMazzo(bozza).length)return false;
-  const m=pulisce(copia(bozza));
-  const indice=salvati.findIndex(x=>x.nome===m.nome);
-  const nuove=salvati.slice();
-  if(indice<0)nuove.push(m);else nuove[indice]=m;
-  try {
-    localStorage.setItem(chiaveSalvataggio,JSON.stringify(nuove));
-  } catch {
-    esito='Salvataggio locale non disponibile.';
-    return false;
-  }
-  salvati=nuove;
-  mazzoScelto=String(Math.max(0,opzioniMazzi().indexOf(m)));
-  esito='Mazzo salvato.';
-  return true;
 }
 app.addEventListener('pointerover',e=>{
   const c=e.target.closest('[data-carta]');
@@ -858,15 +799,15 @@ function ripristinaAbbinamento() {
   rivaleScelto=trova(opzioniRivali(),1,opzioniRivali().length>1?1:0);
 }
 function impostaCatalogo(dati) {
-  catalogo=preparaDati(dati);
-  ({carte,set,formato,mazzi:importati}=catalogo);
+  catalogo=dati;
+  ({carte,set,formato,mazzi:precostruiti}=catalogo);
   const motore=creaMotore(carte,formato);
   ({nuovaPartita,applicaAzione,mosseLegali,giocatoreDiTurno,statistiche}=motore);
   azioneBot=creaBot(carte,motore);
   caricaMazziProfilo();
   partita=null;selezionata=null;
-  messaggioArchivio=Object.keys(carte).length+' carte e '+importati.length+
-    (importati.length===1?' mazzo caricato.':' mazzi caricati.');
+  messaggioArchivio=Object.keys(carte).length+' carte e '+precostruiti.length+
+    (precostruiti.length===1?' mazzo caricato.':' mazzi caricati.');
 }
 function caricaMazziProfilo(){
   if(profilo){
@@ -876,18 +817,7 @@ function caricaMazziProfilo(){
       if(aggiornato!==profilo)persistiAccount(aggiornaAccount(dati,aggiornato));
     }catch{erroreProfilo='Impossibile aggiornare la collezione locale.';}
   }
-  const impronta=Object.keys(carte).sort().join('|');
-  chiaveSalvataggio='tavolo-tcg.'+[...impronta].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,17);
-  if(profilo&&profilo.id!=='precedente')chiaveSalvataggio+='.'+profilo.id;
-  try {
-    const lista=JSON.parse(localStorage.getItem(chiaveSalvataggio)??'[]');
-    salvati=Array.isArray(lista)?lista.filter(m=>!erroriMazzo(m).length).map(pulisce):[];
-  } catch {salvati=[];}
-  if(!opzioniMazzi().length){
-    bozza=mazzoVuoto();
-    bozza.champion=Object.values(carte).find(c=>c.tipo==='Champion'&&c.domini.every(d=>carte[bozza.legend]?.domini.includes(d)))?.id??'';
-  } else bozza=copia(opzioniMazzi()[0]);
-  ispezionata=bozza.legend||Object.keys(carte)[0];
+  ispezionata=opzioniMazzi()[0]?.legend??precostruiti[0]?.legend;
   ripristinaAbbinamento();
 }
 
@@ -905,25 +835,21 @@ function ripartiDaProfilo(){
 }
 
 async function apriCatalogoLocale() {
-  const revisione=revisioneCatalogo;
   try {
     const risposta=await fetch('/catalogo-locale.json');
-    if(risposta.status===204||risposta.status===404)return;
-    if(!risposta.ok)throw Error('Il catalogo locale non è disponibile.');
-    const dati=await risposta.json();
-    if(revisione===revisioneCatalogo){
-      if(tutorial)catalogoInAttesa=dati;
-      else impostaCatalogo(dati);
-    }
+    if(!risposta.ok||risposta.status===204)throw Error('Il catalogo locale non è disponibile.');
+    const dati=preparaCatalogoIntegrato(await risposta.json());
+    if(tutorial)catalogoInAttesa=dati;
+    else impostaCatalogo(dati);
   } catch(e) {
-    if(revisione===revisioneCatalogo)messaggioArchivio='Catalogo locale: '+e.message;
+    messaggioArchivio=e.message;
   } finally {
     caricaCatalogo=false;
-    if(revisione===revisioneCatalogo)render();
+    render();
   }
 }
 
-app.addEventListener('change',async e=>{
+app.addEventListener('change',e=>{
   const el=e.target;
   if(el.form?.id==='avvia'){
     selezioniPartita(el.form);
@@ -932,62 +858,16 @@ app.addEventListener('change',async e=>{
       return;
     }
   }
-  if(['catalogo-esterno','mazzi-esterni','importa-rapido'].includes(el.id)){
-    const file=el.files[0];
-    if(!file)return;
-    try {
-      const dati=JSON.parse(await file.text());
-      if(partita?.vincitore===null){messaggioArchivio='Esci dalla partita prima di cambiare i dati.';render();return;}
-      const catalogoIntero=el.id==='catalogo-esterno'||el.id==='importa-rapido'&&
-        dati&&typeof dati==='object'&&('carte' in dati||'cards' in dati);
-      if(catalogoIntero){
-        impostaCatalogo(dati);
-        revisioneCatalogo++;
-        caricaCatalogo=false;
-      } else {
-        if(!catalogo)throw new Error('Importa prima un catalogo con le carte.');
-        const nuovi=preparaMazzi(dati,carte,formato);
-        if(!nuovi.length)throw new Error('Il file non contiene mazzi.');
-        if(!opzioniMazzi().length&&bozza.nome==='Nuovo mazzo'&&!Object.keys(bozza.main).length&&!Object.keys(bozza.rune).length) {
-          bozza=copia(nuovi[0]);
-          ispezionata=bozza.legend;
-        }
-        const avversario=opzioniRivali()[Number(rivaleScelto)];
-        importati.push(...nuovi);
-        if(el.id==='importa-rapido'){
-          const posseduto=opzioniMazzi().indexOf(nuovi[0]);
-          if(posseduto>=0)mazzoScelto=String(posseduto);
-          const indice=opzioniRivali().indexOf(avversario);
-          if(indice>=0)rivaleScelto=String(indice);
-        }
-        messaggioArchivio=nuovi.length===1?'1 mazzo aggiunto.':nuovi.length+' mazzi aggiunti.';
-      }
-    } catch (errore) {
-      messaggioArchivio=errore instanceof SyntaxError?'Il file JSON non è valido.':
-        errore instanceof DOMException?'Non riesco a leggere il file selezionato.':errore.message;
-    }
-    render();
-    return;
-  }
   if(el.dataset.filtro)filtri[pagina()][el.dataset.filtro]=el.value;
-  else if(el.id==='carica') {
-    if(el.value==='')return;
-    bozza=copia(opzioniMazzi()[Number(el.value)]);
-    ispezionata=bozza.legend;esito='';
-  } else if(el.id==='legend'){
-    bozza.legend=el.value;
-    const compatibile=id=>carte[id]?.domini.every(d=>carte[el.value].domini.includes(d));
-    if(!compatibile(bozza.champion))bozza.champion=Object.values(carte).find(c=>c.tipo==='Champion'&&compatibile(c.id))?.id??'';
-    for(const z of ['main','rune']) for(const id of Object.keys(bozza[z]))if(!compatibile(id))delete bozza[z][id];
-    ispezionata=bozza.legend;
-  } else if(el.id==='campione')bozza.champion=el.value;
+  else if(el.id==='mazzo-da-consultare'&&precostruiti[Number(el.value)]){
+    mazzoConsultato=el.value;
+    ispezionata=precostruiti[Number(el.value)].legend;
+  }
   else return;
   render();
 });
 app.addEventListener('input',e=>{
   if(e.target.form?.id==='crea-account'&&e.target.name==='nome')nomeProfilo=e.target.value;
-  if(e.target.id==='nome-mazzo')bozza.nome=e.target.value;
-  if(e.target.id==='json')json=e.target.value;
 });
 function pulisciTrascinamento(){
   trascinamento?.fantasma?.remove();
@@ -1085,7 +965,7 @@ app.addEventListener('click',e=>{
   if(ignoraClic)return;
   const b=e.target.closest('button');
   if(!b)return;
-  const {carta,mossa,comando,quantita,id,unita,giocata}=b.dataset;
+  const {carta,mossa,comando,id,unita,giocata}=b.dataset;
   if(carta)aggiornaIspezione(b);
   if(b.dataset.avatar||comando==='avatar-indietro'||comando==='avatar-avanti'){
     const indice=avatarDisponibili.indexOf(avatarScelto);
@@ -1178,18 +1058,6 @@ app.addEventListener('click',e=>{
   if(unita){selezionata=selezionata===unita?null:unita;render();return;}
   if(giocata!==undefined){giocataInSospeso=Number(giocata);render();return;}
   if(comando==='annulla-giocata'){giocataInSospeso=null;render();return;}
-  if(quantita&&carte[id].tipo==='Battlefield'){
-    const campi=(bozza.campi??[]).filter(x=>x!==id);
-    if(Number(quantita)>0&&campi.length<3)campi.push(id);
-    if(campi.length)bozza.campi=campi;else delete bozza.campi;
-    render();return;
-  }
-  if(quantita){
-    const zona=carte[id].tipo==='Rune'?'rune':'main';
-    bozza[zona][id]=(bozza[zona][id]??0)+Number(quantita);
-    if(!bozza[zona][id])delete bozza[zona][id];
-    render();
-  }
   if(comando==='rivincita'&&partita?.vincitore!=null){
     seme=(seme+1)>>>0;
     avviaPartita();
@@ -1198,27 +1066,6 @@ app.addEventListener('click',e=>{
   if(comando==='uscita'){
     if(partita.vincitore===null&&!confirm('Terminare la partita in corso?'))return;
     partita=null;selezionata=null;render();
-  }
-  if(comando==='salva'){salva();render();}
-  if(comando==='prova'){
-    if(partita?.vincitore===null&&!confirm('Terminare la partita in corso per usarne un altro?'))return;
-    if(salva()){
-      partita=null;selezionata=null;
-      location.hash='partita';return;
-    }
-    render();
-  }
-  if(comando==='esporta'){
-    json=JSON.stringify(bozza,null,2);esito='Lista JSON pronta da copiare.';render();
-    app.querySelector('#json')?.select();
-  }
-  if(comando==='importa'){
-    try {
-      const m=JSON.parse(json), errori=erroriMazzo(m);
-      if(errori.length)esito=errori.join(' ');
-      else {bozza=pulisce(m);ispezionata=bozza.legend;esito='Lista importata.';}
-    } catch {esito='Il testo non è un JSON valido.';}
-    render();
   }
 });
 function cambiaSchermata(fuoco){

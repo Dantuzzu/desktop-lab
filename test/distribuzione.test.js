@@ -11,7 +11,7 @@ import {risorsaLocale} from '../src/risorse-locali.js';
 test('il programma desktop risolve solo le risorse pubbliche del gioco',()=>{
   assert.equal(risorsaLocale('/catalogo-locale.json').file,'user-output/precon-completi.json');
   assert.equal(risorsaLocale('/src/grafica/atlante-tutorial.jpg').tipo,'image/jpeg');
-  for(const p of ['/user-import/correzioni.json','/src/../server.js','/tools/desktop.cjs','/src/%2e%2e/foo.js'])
+  for(const p of ['/user-import/correzioni.json','/illustrazioni/esterna.webp','/user-output/precon-completi.json','/src/../server.js','/tools/desktop.cjs','/src/%2e%2e/foo.js'])
     assert.equal(risorsaLocale(p),null);
 });
 

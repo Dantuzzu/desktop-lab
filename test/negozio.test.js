@@ -1,3 +1,4 @@
+import {preparaCatalogoIntegrato} from '../src/catalogo-integrato.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -83,4 +84,15 @@ test('la vetrina abilita il pulsante solo con fondi sufficienti e mostra il poss
   assert.match(mostra(base),/data-acquista="viktor" aria-label="Acquista mazzo · Viktor" *>/);
   assert.match(mostra({...base,saldo:999}),/data-acquista="viktor" aria-label="Fondi insufficienti · Viktor" disabled>/);
   assert.match(mostra(acquistaMazzo(base,'viktor',vetrina)),/data-acquista="viktor" aria-label="Già posseduto · Viktor" disabled>/);
+});
+
+test('il catalogo integrato accetta solo i sei precostruiti e usa illustrazioni locali', {skip:!existsSync(catalogo)},()=>{
+  const fonte=JSON.parse(readFileSync(catalogo,'utf8'));
+  const [primo,...altri]=fonte.decks;
+  fonte.cards[0].artworkUrl='https://esempio.invalid/carta.webp';
+  const integrato=preparaCatalogoIntegrato(fonte);
+  assert.equal(integrato.mazzi.length,6);
+  assert.ok(Object.values(integrato.carte).every(c=>!Object.hasOwn(c,'artworkUrl')));
+  assert.throws(()=>preparaCatalogoIntegrato({...fonte,decks:[...altri,{...primo,nome:'Lista alterata',name:'Lista alterata'}]}),/sei precostruiti/);
+  assert.throws(()=>preparaCatalogoIntegrato({...fonte,decks:[...altri]}),/sei precostruiti/);
 });

@@ -5,11 +5,9 @@ export function risorsaLocale(percorso){
   if(percorso==='/catalogo-locale.json')return {file:'user-output/precon-completi.json',tipo:tipi.json};
   const nome=percorso==='/'?'index.html':percorso.slice(1);
   if(!percorso.startsWith('/'))return null;
-  let file=nome;
-  if(/^illustrazioni\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(?:png|jpe?g|webp|avif)$/.test(nome))file='user-import/'+nome;
-  else if(nome!=='src/grafica/icona-tavolo.png'&&!/^src\/musica\/[a-z][a-z-]*\.mp3$/.test(nome)&&!/^src\/grafica\/[a-z][a-z-]*\.jpg$/.test(nome)&&
+  if(nome!=='src/grafica/icona-tavolo.png'&&!/^src\/musica\/[a-z][a-z-]*\.mp3$/.test(nome)&&!/^src\/grafica\/[a-z][a-z-]*\.jpg$/.test(nome)&&
     !/^(?:src\/(?:[a-z]+\/)*)?[a-z][a-z.-]*\.(?:html|js|css)$/.test(nome))return null;
-  return {file,tipo:tipi[nome.split('.').at(-1)]};
+  return {file:nome,tipo:tipi[nome.split('.').at(-1)]};
 }
 
 

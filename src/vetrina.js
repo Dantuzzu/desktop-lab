@@ -90,8 +90,7 @@ export function sceltaMazzoIniziale({offerte,carte,scelta,errore,messaggio,provv
     '<header class="titolo-vetrina cornice-vetrina"><h1 id="titolo-mazzo-iniziale" tabindex="-1">Scegli il tuo mazzo iniziale</h1>'+
     '<p>Il primo precostruito è gratis. Le sue carte entreranno nella tua collezione.</p></header>'+
     (offerte.length?tessere(offerte,carte,undefined,scelta):
-      '<p>'+esc(provvisorio?'Caricamento dei precostruiti…':'Importa il catalogo dei precostruiti per vedere le offerte.')+'</p>'+
-      '<label class="importa-rapido">Importa catalogo<input id="importa-rapido" type="file" accept=".json,application/json"></label>')+
+      '<p>'+esc(provvisorio?'Caricamento dei precostruiti…':'Catalogo integrato non disponibile. Estrai di nuovo l’intera cartella della distribuzione.')+'</p>')+
     (errore?'<p role="alert">'+esc(errore)+'</p>':'')+
     (messaggio?'<p role="status">'+esc(messaggio)+'</p>':'')+
     '<div class="conferma-iniziale"><button class="pulsante-bronzo" type="button" data-comando="conferma-iniziale"'+

@@ -10,7 +10,7 @@ const offerte=[
   ['lux','69bc5bd9d308c64675ca882a','#ffe398','Incantesimi · Risorse','Riduci il costo degli incantesimi, accumula risorse dedicate e lancia magie costose.'],
   ['master-yi','69bc5bd9d308c64675ca8828','#97df9c','Duelli · Reazioni','Proteggi le unità isolate e scegli il momento giusto per un duello o un richiamo.']
 ];
-export const prossimamente=['Bustine e pacchetti','Editor mazzi avanzato'];
+export const prossimamente=['Bustine e pacchetti'];
 
 export function offertePer(mazzi,carte){
   return offerte.flatMap(([id,leggenda,colore,tag,descrizione])=>{

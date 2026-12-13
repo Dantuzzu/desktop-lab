@@ -1,3 +1,4 @@
+import {preparaCatalogoIntegrato} from '../src/catalogo-integrato.js';
 import {Data,NtExecutable,NtExecutableResource,Resource} from 'resedit';
 import {createHash} from 'node:crypto';
 import {cp,mkdir,readFile,readdir,rename,writeFile,mkdtemp,rm} from 'node:fs/promises';
@@ -65,6 +66,13 @@ async function incorporaIcona(percorso){
 }
 
 async function compila(versione){
+  const catalogo=await leggi(join(radice,'user-output/precon-completi.json'));
+  preparaCatalogoIntegrato(catalogo);
+  for(const carta of Object.values(catalogo.carte??catalogo.cards)){
+    delete carta.artworkUrl;
+    delete carta.image_url;
+    if(carta.media)delete carta.media.image_url;
+  }
   await mkdir(archivio,{recursive:true});
   const destinazione=join(archivio,'Tavolo-TCG-'+versione);
   const provvisoria=await mkdtemp(join(archivio,'.build-'));
@@ -76,9 +84,9 @@ async function compila(versione){
     const app=join(provvisoria,'resources','app');
     await mkdir(join(app,'tools'),{recursive:true});
     await mkdir(join(app,'user-output'),{recursive:true});
-    for(const file of ['index.html','src','tools/desktop.cjs','user-output/precon-completi.json'])
+    for(const file of ['index.html','src','tools/desktop.cjs'])
       await cp(join(radice,file),join(app,file),{recursive:true});
-    await copiaSePresente(join(radice,'user-import/illustrazioni'),join(app,'user-import/illustrazioni'));
+    await scrivi(join(app,'user-output/precon-completi.json'),catalogo);
     await copiaSePresente(join(radice,'src/musica/CREDITI.txt'),join(provvisoria,'CREDITI-MUSICA.txt'));
     await writeFile(join(provvisoria,'LEGGIMI.txt'),
       'Estrai l’intera cartella e apri Tavolo TCG.exe. I precostruiti, le illustrazioni locali e la musica sono inclusi. Il profilo viene salvato nell’archivio utente di Windows.\r\n');
