@@ -794,3 +794,80 @@ dialog[open]::backdrop{opacity:1}
     animation:none!important;transition:none!important
   }
 }
+
+/* Tavolo di partita: postazioni, zone pubbliche e sequenza delle azioni. */
+#app.partita-aperta{max-width:none;padding:.38rem clamp(.35rem,.8vw,.9rem) .8rem}
+.layout-partita{gap:clamp(.42rem,.8vw,.85rem)}
+.barra-partita{position:sticky;top:var(--altezza-testata,3.8rem);z-index:4;padding:.33rem .45rem;
+  background:#142631f7;border:1px solid #a68a6255;border-radius:6px;box-shadow:0 3px 8px #08161a55}
+.tabellone-punti{display:flex;align-items:center;gap:.32rem;flex-wrap:wrap;font-size:.73rem}
+.tabellone-punti span{display:inline-flex;align-items:center;gap:.4rem;padding:.17rem .42rem;
+  background:#1b3444;border:1px solid #8e8472;border-radius:5px;color:#f5e6ca}
+.tabellone-punti .in-turno{border-color:#e4bd7b;background:#463624}
+.tabellone-punti b{font:700 1.22rem Georgia,serif;color:#ffdc95}
+.tabellone-punti small{color:#e4cda9}
+.flotta{
+  grid-template-areas:"mazzi leggenda leggenda rune" "base base base comando";
+  grid-template-columns:minmax(120px,1fr) minmax(60px,.45fr) minmax(100px,1fr) minmax(180px,1.4fr);
+  column-gap:.55rem;align-items:stretch}
+.flotta-titolo{display:flex;grid-area:leggenda;align-items:center;gap:.8rem;min-width:0}
+.flotta .sintesi-giocatore{padding-left:.2rem}
+.flotta .porti{position:relative;min-height:84px;align-content:center;padding:1.55rem .5rem .4rem;
+  border:1px solid #c5a36d86;background:linear-gradient(125deg,#142c396b,#0c212dbb)}
+.flotta-rivale .porti{min-height:67px}
+.etichetta-base{position:absolute;inset:.3rem auto auto .48rem;font-size:.76rem;color:#ffe5ba}
+.base-libera{color:#c6d5dc;font-size:.76rem}
+.postazione-comando{grid-area:comando;padding:.35rem .5rem;min-width:0;border:1px solid #b89a6f;
+  border-radius:6px;background:linear-gradient(135deg,#274150,#142635);display:grid;align-content:start;gap:.2rem}
+.postazione-comando h3{font-size:.82rem;color:#ffdfaa}
+.postazione-comando p{font-size:.75rem;line-height:1.34;color:#f4e9d8;overflow-wrap:anywhere}
+.postazione-comando .comando-campione{max-width:none;width:max-content;max-inline-size:100%}
+.postazione-comando .comando-campione.legale{background:#234c4e}
+.zone{align-items:center;gap:.27rem}
+.pila-mazzo,.pila-pubblica{display:grid;justify-items:center;gap:.18rem;padding:.25rem .4rem;font-size:.73rem;line-height:1.12}
+.pila-pubblica{background:#172a38;border-color:#a08665}
+.zone .dorso-pila{width:24px;height:30px}
+#dialogo-pile{width:min(780px,94vw);max-width:94vw;padding:.9rem;overflow:auto}
+#dialogo-pile h2{padding-right:2.6rem;margin-bottom:.6rem;color:#ffdfaa}
+.registro-pila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.65rem;align-items:start}
+.lista-pile{display:grid;gap:.28rem;max-height:min(65dvh,550px);overflow:auto;padding:.2rem}
+.lista-pile button{display:flex;align-items:center;gap:.42rem;text-align:left;overflow-wrap:anywhere}
+.lista-pile button[aria-pressed=true]{border-color:#ffe0a2;background:#3d4d50}
+.scheda-pila{min-width:0}
+.campo-rune{padding:.32rem .42rem}
+.testa-rune h3,.fila-rune{font-size:.8rem}
+.fila-rune{grid-template-columns:minmax(4.7rem,auto) minmax(0,1fr);min-height:30px;padding:.13rem .28rem;gap:.35rem}
+.rune-sul-tavolo{gap:.23rem}
+.runa-sul-tavolo,.fila-rune-esaurite .runa-sul-tavolo{width:29px;height:34px}
+.fila-rune-pronte .runa-sul-tavolo{box-shadow:0 0 7px color-mix(in srgb,var(--dominio,var(--oro)) 38%,transparent)}
+.fila-rune-esaurite .runa-sul-tavolo{rotate:-9deg;opacity:.76}
+.isole{gap:clamp(.36rem,.8vw,.8rem)}
+.isola{grid-template-rows:auto minmax(67px,1fr) minmax(67px,1fr);border-color:#b89a71}
+.isola-titolo{background:#10232dec;padding-block:.3rem}
+.fila-unita{padding:.27rem .32rem;background:#10253238}
+.corsia-rivale{background:#47233035}
+.etichetta-corsia{font-size:.72rem}
+.ordine-catena{display:block;color:#e6c997;font-size:.68rem}
+.zona-catena ol{display:grid;gap:.25rem}
+.zona-catena li.prossima .ordine-catena{color:#ffe0a2;font-weight:750}
+.momento-partita{grid-column:1/-1;padding:.28rem .52rem;border-left:3px solid #c59b63;
+  background:#10232ce8;font-size:.76rem;color:#efe4d4;min-height:2rem}
+.momento-partita strong{color:#ffdc9c}
+.momento-partita ul{display:flex;flex-wrap:wrap;gap:.22rem 1.25rem;margin:.13rem 0 0;padding-left:.9rem}
+.carta-trascinata{z-index:12;width:112px;padding:3px;box-shadow:0 10px 24px #000b,0 0 13px #dceeb4b0}
+.carta-trascinata .visuale-carta{height:74px;border-radius:3px}
+.carta-trascinata strong{display:block;font-size:.75rem;padding:.15rem .2rem}
+.origine-trascinata{opacity:.52}
+[data-unita]{cursor:grab;user-select:none}
+.rilascio-valido{outline:2px solid #83e9c3!important;outline-offset:-2px;box-shadow:inset 0 0 20px #5effb258,0 0 12px #63e9c680!important}
+.rilascio-attivo{outline:3px solid #ffdc8d!important;box-shadow:inset 0 0 28px #ffdb7d99,0 0 15px #fdc955b0!important}
+.dorso-pescato{position:absolute;display:grid;place-items:center;width:40px;height:54px;border:2px solid #ecce89;
+  border-radius:5px;background:radial-gradient(ellipse,#37685f,#142f42 73%);color:#fff3b7;
+  box-shadow:0 0 14px #b4f4ce9c;font-size:1.2rem}
+.segnale-pesca{font-size:1rem}
+@media(max-width:670px){
+ .flotta{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"leggenda mazzi" "rune rune" "base base" "comando comando"}
+ .isola{grid-template-rows:auto minmax(51px,1fr) minmax(51px,1fr)}
+ .registro-pila{grid-template-columns:minmax(0,1fr)}
+ .lista-pile{max-height:24dvh}
+}

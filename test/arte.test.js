@@ -1,7 +1,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {destinazioniTrascinamento} from '../src/effetti.js';
+import {destinazioniTrascinamento,destinazioniUnita,ritmoBot} from '../src/effetti.js';
 import {arte,arteCarta,immagineSicura} from '../src/art.js';
 
 test('la stessa scheda genera la stessa illustrazione vettoriale locale',()=>{
@@ -99,4 +99,17 @@ test('il trascinamento conserva le varianti legali e separa base, campi e catena
   ]);
   assert.deepEqual([...destinazioniTrascinamento([base,...estranee],0,'Spell')],[['catena',[base]]]);
   assert.equal(destinazioniTrascinamento(estranee,0,'Spell').size,0);
+});
+
+test('il trascinamento delle unità espone soltanto gli spostamenti autorizzati',()=>{
+  const lega={tipo:'salpa',uid:'u1',pos:2};
+  assert.deepEqual([...destinazioniUnita([lega,{tipo:'salpa',uid:'u2',pos:0},{tipo:'scegli',uid:'u1',pos:1}],'u1')],[
+    ['campo:2',[lega]]
+  ]);
+});
+
+test('il bot lascia più tempo per leggere gli esiti e la catena',()=>{
+  const tavolo={catena:[],scelta:null};
+  assert.ok(ritmoBot(tavolo,2)>ritmoBot(tavolo,0));
+  assert.ok(ritmoBot({...tavolo,catena:[{}]},2)>ritmoBot(tavolo,2));
 });

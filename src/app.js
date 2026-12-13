@@ -5,7 +5,7 @@ import { creaBot } from './bot.js';
 import { arteCarta, panorama, gestisciImmagini } from './art.js';
 import { regolamento } from './regole.js';
 import { preparaCatalogoIntegrato } from './catalogo-integrato.js';
-import { preparaEffettiVisivi, mostraEffettiVisivi, destinazioniTrascinamento, rilevaUnita, animaUnita } from './effetti.js';
+import { preparaEffettiVisivi, mostraEffettiVisivi, destinazioniTrascinamento, destinazioniUnita, ritmoBot, rilevaUnita, animaUnita } from './effetti.js';
 import { iniziaTurno } from './flusso-partita.js';
 import { creaTutorial, partitaTutorial, mosseTutorial, giocaPassoTutorial } from './tutorial.js';
 
@@ -20,10 +20,16 @@ import {creaRiproduttoreTracce} from './playlist.js';
 import {accreditaMazzi,collezioneVuota,copiePossedute,forgiaCarta,nomiRarita,raritaDi} from './collezione.js';
 
 const app=document.querySelector('#app');
+const testata=document.querySelector('.testata');
+new ResizeObserver(()=>app.style.setProperty('--altezza-testata',testata.offsetHeight+'px')).observe(testata);
 const saldoTestata=document.querySelector('#saldo-testata');
 gestisciImmagini(saldoTestata);
 const dialogo=document.querySelector('#dialogo');
 const dialogoCarta=document.querySelector('#anteprima-dialogo');
+const dialogoPile=document.querySelector('#dialogo-pile');
+gestisciImmagini(dialogoPile);
+let zoneGiocata, ultimoPassaggio;
+
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 // Testo italiano composto dagli effetti interpretati; il testo originale resta consultabile nell'ispezione.
 const testoCarta=c=>testoItaliano(c,carte).join(' ');
@@ -342,7 +348,7 @@ function isola(i,n) {
   const sceltaCampo=bersaglio===undefined?-1:mossa('scegli',a=>a.bersaglio===bersaglio);
   const destinazione=mossa('salpa',a=>a.pos===n&&a.uid===selezionata);
   const giocabili=giocataInSospeso===null?[]:azioni.flatMap((a,k)=>
-    a.indice===giocataInSospeso&&a.pos===n&&['gioca','nascondi'].includes(a.tipo)?[k]:[]);
+    (!zoneGiocata||zoneGiocata.includes(a))&&a.indice===giocataInSospeso&&a.pos===n&&['gioca','nascondi'].includes(a.tipo)?[k]:[]);
   const schieramento=giocabili.length===1?giocabili[0]:-1;
   const p=prospettiva(), u=getUnita(p).find(u=>u.uid===selezionata);
   const colore=typeof i.controllo==='number'?(i.controllo===p?0:1):(i.controllo??'libera');
@@ -387,35 +393,58 @@ function coperta(i,n,p) {
     (k>=0?'<button class="legale" '+mossaAttr(k)+' data-carta="'+x.id+'" data-coperta="'+n+'">Gioca '+esc(carte[x.id].nome)+' dalla carta nascosta (0)</button>':
       x.turno===partita.turno?'<small>Giocabile dal prossimo turno</small>':'')+'</div>';
 }
-function zonaPila(etichetta,classe,ids){
-  const elenco=ids.toReversed();
+function zonaPila(etichetta,classe,ids,n){
   const testa='<span class="dorso-pila" aria-hidden="true">'+(classe==='scarti'?'♧':'◇')+'</span><span>'+
     etichetta+' <b>'+ids.length+'</b></span>';
-  return elenco.length?'<details class="pila-pubblica '+classe+'"><summary>'+testa+'</summary><div class="carte-nella-pila">'+
-    elenco.map(id=>'<button data-carta="'+id+'">'+miniatura(carte[id])+'<span>'+esc(carte[id].nome)+'</span></button>').join('')+'</div></details>':
-    '<span class="pila-pubblica pila-vuota '+classe+'">'+testa+'</span>';
+  return '<button type="button" class="pila-pubblica '+classe+' '+(ids.length?'':'pila-vuota')+
+    '" data-pila="'+classe+'" data-lato="'+n+'" aria-haspopup="dialog">'+testa+'</button>';
 }
+function apriPila(pila,n){
+  if(!['scarti','esilio'].includes(pila)||!partita?.giocatori[n])return;
+  clearTimeout(timer);
+  const ids=partita.giocatori[n][pila].toReversed();
+  dialogoPile.querySelector('h2').textContent=(pila==='scarti'?'Scarti':'Esilio')+' · '+etichettaGiocatore(n)+' ('+ids.length+')';
+  dialogoPile.querySelector('.lista-pile').innerHTML=ids.map((id,i)=>
+    '<button type="button" data-voce-pila="'+i+'" aria-pressed="'+(i===0)+'">'+miniatura(carte[id])+
+    '<span>'+esc(nome(carte[id]))+'</span></button>').join('')||'<p>La pila è vuota.</p>';
+  const mostra=i=>{dialogoPile.querySelector('.scheda-pila').innerHTML=ids[i]?ispezione(carte[ids[i]]):'';};
+  dialogoPile.querySelector('.lista-pile').onclick=e=>{
+    const voce=e.target.closest('[data-voce-pila]');
+    if(!voce)return;
+    dialogoPile.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+    voce.setAttribute('aria-pressed','true');
+    mostra(Number(voce.dataset.vocePila));
+  };
+  mostra(0);
+  dialogoPile.showModal();
+}
+dialogoPile.addEventListener('close',programmaBot);
 function flotta(n) {
   const p=partita.giocatori[n], propria=n===prospettiva(), comando=propria&&p.campione?mossa('gioca',a=>a.indice===-1):-1;
   const conCosto=p.campione&&conVarianti(carte[p.campione]);
+  const campione=carte[p.campione];
+  const comandante=campione??carte[p.campioneScelto];
   return '<section data-base="'+n+'" class="flotta '+(propria?'flotta-propria':'flotta-rivale')+'" aria-label="Base · '+etichettaGiocatore(n)+'">'+
     '<div class="flotta-titolo"><div class="medaglione"><button class="leggenda" data-carta="'+p.legend+'" data-leggenda="'+n+
     '" aria-label="'+esc('Leggenda di '+etichettaGiocatore(n)+': '+nome(carte[p.legend])+(p.leggendaPronta===false?' · Esaurita':''))+
     '" title="'+esc(nome(carte[p.legend]))+'">'+svg(carte[p.legend])+'</button>'+
-    '<span class="punti" title="'+p.punti+' punti su '+partita.soglia+'" aria-label="'+p.punti+' punti su '+partita.soglia+'"><b>'+p.punti+'</b></span></div>'+
+    '</div>'+
     '<div class="sintesi-giocatore"><strong>'+esc(etichettaGiocatore(n)==='Tu'?nome(carte[p.legend]):etichettaGiocatore(n))+'</strong>'+
     '<div class="risorse" role="group" aria-label="Risorse · '+etichettaGiocatore(n)+'">'+risorse(p)+'</div></div></div>'+
-    '<div class="porti" role="group" aria-label="Unità in base e comando"><small class="etichetta-base">Base</small>'+
+    '<div class="porti" role="group" aria-label="Unità e artefatti in base"><small class="etichetta-base">Base</small>'+
     p.base.map(unita).join('')+
-    (p.campione?'<button class="comando comando-campione '+(comando>=0?'legale':'')+'" data-carta="'+p.campione+'" '+(conCosto&&comando>=0?'data-giocata="-1"':mossaAttr(comando))+
-    ' title="'+esc(carte[p.campione].nome)+' · Comando">'+svg(carte[p.campione])+
-    '<small>'+(comando>=0?'Schiera':'Comando')+'</small><strong>'+esc(carte[p.campione].nome)+'</strong></button>':'')+
+    (p.base.length?'':'<span class="base-libera">Spazio di schieramento</span>')+
     p.artefatti.map(a=>{const k=a.uid?mossa('scegli',m=>m.bersaglio===a.uid):-1;
       return '<button class="comando'+(k>=0?' legale':'')+'" data-carta="'+a.id+'" data-uid="'+a.uid+'" '+mossaAttr(k)+'>'+miniatura(carte[a.id])+esc(carte[a.id].nome)+(a.pronto?'':' · esaurito')+(a.temporaneo?' · temporaneo':'')+'</button>';}).join('')+'</div>'+
+    '<section class="postazione-comando"><h3>Comandante</h3>'+
+    (p.campione?'<button class="comando comando-campione '+(comando>=0?'legale':'')+'" data-carta="'+p.campione+'" '+(conCosto&&comando>=0?'data-giocata="-1"':mossaAttr(comando))+
+    ' title="'+esc(carte[p.campione].nome)+' · Comando">'+svg(carte[p.campione])+
+    '<small>'+(comando>=0?'Schiera':'Comando')+'</small><strong>'+esc(carte[p.campione].nome)+'</strong></button>':comandante?'<strong>'+esc(comandante.nome)+'</strong><small>Fuori dalla zona di comando</small>':'<small>Zona di comando libera</small>')+
+    (comandante?'<p>'+esc(descrizione(comandante)||'Nessuna abilità.')+'</p>':'')+'</section>'+
     '<div class="zone" role="group" aria-label="Mazzo, scarti ed esilio"><span class="pila-mazzo" data-mazzo="'+n+
     '" aria-label="Mazzo: '+p.mazzo.length+' carte"><span class="dorso-pila" aria-hidden="true">◈</span>'+
     '<span>Mazzo <b>'+p.mazzo.length+'</b></span></span>'+
-    zonaPila('Scarti','scarti',p.scarti)+zonaPila('Esilio','esilio',p.esilio)+
+    zonaPila('Scarti','scarti',p.scarti,n)+zonaPila('Esilio','esilio',p.esilio,n)+
     (!propria?'<span class="conteggio-rivale">Mano '+p.mano.length+'</span>':'')+'</div>'+campoRune(p,n)+'</section>';
 }
 function tavolo() {
@@ -451,7 +480,7 @@ function tavolo() {
     const testo=x.fai==='scontro'?'Spostamento verso '+s.isole[x.pos].nome:
       (x.fai==='abilita'?'Abilità · ':'')+(c?.nome??'Carta');
     const uid=unita?.uid??(x.f?.id===c?.id?x.f?.uid:undefined);
-    return '<li'+(n===0?' class="prossima"':'')+'>'+(c?'<button type="button" class="carta-catena" data-carta="'+c.id+'" '+
+    return '<li'+(n===0?' class="prossima"':'')+'><span class="ordine-catena">'+(n===0?'Prossima a risolversi':'In attesa · '+(n+1))+'</span>'+(c?'<button type="button" class="carta-catena" data-carta="'+c.id+'" '+
       (uid?'data-uid="'+uid+'" ':'')+'><span class="arte-catena">'+svg(c)+'</span><span>'+esc(testo)+'</span></button>':esc(testo))+'</li>';
   });
   const attivabili=azioni.map((a,n)=>{
@@ -469,9 +498,12 @@ function tavolo() {
   const percorso='<ol class="percorso-turno" aria-label="Fasi del turno">'+Object.entries(fasi).map(([id,f])=>
     '<li'+(id===s.fase?' aria-current="step"':'')+' title="'+esc(f)+'"><span aria-hidden="true">'+segniFase[id]+
     '</span><span class="nome-fase">'+esc(f)+'</span></li>').join('')+'</ol>';
+  const punteggio='<div class="tabellone-punti" aria-label="Punti vittoria">'+s.giocatori.map((g,n)=>
+    '<span class="'+(n===s.attivo?'in-turno':'')+'">'+esc(etichettaGiocatore(n))+' <b>'+g.punti+'</b></span>').join('')+
+    '<small>Obiettivo '+s.soglia+' PV</small></div>';
   const barra='<section class="barra-partita"><div class="fase-corrente"><span class="emblema-fase" aria-hidden="true">'+segniFase[s.fase]+
     '</span><div><p class="soprattitolo">Turno '+s.turno+' · '+etichettaGiocatore(s.attivo)+'</p><h1>'+esc(fasi[s.fase])+'</h1></div></div>'+
-    '<div class="pulsanti">'+(tutorial?'<button data-comando="tutorial-guida">Istruzioni</button>':'')+
+    punteggio+'<div class="pulsanti">'+(tutorial?'<button data-comando="tutorial-guida">Istruzioni</button>':'')+
     '<button class="apri-anteprima" data-comando="anteprima">Ispeziona carta</button>'+
     (s.vincitore===null&&!tutorial?'<button data-comando="uscita">Esci dalla partita</button>':'')+'</div></section>';
   const manoVisibile='<section data-mano="'+p+'" class="mano"><div class="titolo-riga"><h2>'+(rivaleAutomatico?'La tua mano':'Mano · '+nomi[p])+'</h2><span>'+mano.length+' carte</span></div>'+
@@ -502,12 +534,12 @@ function tavolo() {
     (s.scelta?.job.a.bersaglio.tipo==='GIOCATORE'?azioni.map((a,n)=>a.tipo==='scegli'?'<button class="legale" '+mossaAttr(n)+'>'+nomi[a.bersaglio]+'</button>':'').join(''):'')+
     '</section>';
   const zonaCatena='<section class="zona-catena" aria-label="Catena delle azioni"><div class="testa-catena"><h2>Catena</h2>'+
-    (catena.length?'<small>'+catena.length+' in attesa</small>':'<small>Vuota</small>')+'</div>'+
+    (catena.length?'<small>'+catena.length+' · dall’ultima giocata alla prima</small>':'<small>Nessuna azione in attesa</small>')+'</div>'+
     (catena.length?'<ol aria-label="Ordine di risoluzione della catena">'+catena.join('')+'</ol>':'<span class="posto-catena" aria-hidden="true"></span>')+'</section>';
   return (s.vincitore!==null?priorita:'')+
     '<div class="layout-partita"><section class="tavolo" aria-label="Tavolo di gioco">'+barra+percorso+flotta(1-p)+
     '<section class="arena" aria-labelledby="titolo-campi"><h2 id="titolo-campi" class="titolo-arena solo-lettori">Campi di battaglia</h2><div class="isole">'+s.isole.map(isola).join('')+'</div>'+
-    '</section>'+flotta(p)+(s.vincitore===null?'<div class="comandi-tavolo">'+zonaCatena+priorita+'</div>':'')+manoVisibile+'</section>'+
+    '</section>'+flotta(p)+(s.vincitore===null?'<div class="comandi-tavolo">'+zonaCatena+priorita+momentoPartita()+'</div>':'')+manoVisibile+'</section>'+
     '<aside class="lato lato-partita" aria-label="Ispezione e cronaca"><div class="leggio"><div id="ispezione" tabindex="0" aria-label="Anteprima della carta" title="Con una carta a fuoco, premi I per aprire la scheda">'+anteprima()+'</div></div><details class="pannello cronaca"><summary>Cronaca</summary><ol>'+
     s.log.slice(-45).reverse().map(e=>'<li class="'+e.tipo+'">'+esc(e.m)+'</li>').join('')+'</ol></details></aside></div>';
 }
@@ -523,7 +555,7 @@ function giocateConCosto(s,p) {
   const verbo={ESAURISCI_UNITA:'esaurendo',DISTRUGGI_UNITA:'distruggendo',SCARTA_CARTE:'scartando'}[c.costoAggiuntivo?.tipo];
   const nomeCosto=k=>k.startsWith('m')?carte[g.mano[Number(k.slice(1))]].nome:
     carte[[...g.base,...s.isole.flatMap(i=>i.unita)].find(u=>u.uid===k).id].nome;
-  const pulsanti=azioni.map((a,n)=>a.tipo==='nascondi'&&a.indice===giocataInSospeso?
+  const pulsanti=azioni.map((a,n)=>zoneGiocata&&!zoneGiocata.includes(a)?'':a.tipo==='nascondi'&&a.indice===giocataInSospeso?
     '<button class="legale" '+mossaAttr(n)+' data-carta="'+id+'" title="Coperta su un campo che controlli: dal prossimo turno la giochi come Reazione a costo 0, con bersagli solo su quel campo.">Nascondi su '+esc(s.isole[a.pos].nome)+' (1 potere)</button>':
     a.tipo!=='gioca'||a.indice!==giocataInSospeso||a.nascosta!==undefined?'':
     '<button class="legale" '+mossaAttr(n)+' data-carta="'+id+'">Gioca '+esc(c.nome)+' · '+[
@@ -621,11 +653,24 @@ function render() {
   if(tutorial&&!tutorial.completato){
     for(const zona of app.querySelectorAll(tutorial.passo.zona))zona.classList.add('zona-tutorial');
   }
+  app.classList.toggle('partita-aperta',vista==='partita'&&!!partita&&!ingressoAttivo);
   if(chiave)app.querySelector('[data-filtro="'+chiave+'"]')?.focus();
+  programmaBot();
+}
+function programmaBot(){
   clearTimeout(timer);
-  if(!ingressoAttivo&&vista==='partita'&&!tutorial&&rivaleAutomatico&&!errorePartita&&partita?.vincitore===null&&giocatoreDiTurno(partita)===1) {
-    timer=setTimeout(()=>esegui(azioneBot(partita),1),partita.priorita!==null?115:185);
-  }
+  if(dialogoPile.open||pagina()!=='partita'||faseAccesso(profilo,gestioneAccount)!=='gioco'||tutorial||
+    !rivaleAutomatico||errorePartita||partita?.vincitore!==null||giocatoreDiTurno(partita)!==1)return;
+  timer=setTimeout(()=>{
+    const a=azioneBot(partita);
+    if(a)esegui(a,1);
+  },ritmoBot(partita,ultimoPassaggio?.eventi.length??0));
+}
+function momentoPartita(){
+  if(!ultimoPassaggio)return '';
+  const {titolo,eventi}=ultimoPassaggio;
+  return '<section class="momento-partita" aria-label="Ultimo passaggio"><strong>'+esc(titolo)+
+    '</strong>'+(eventi.length?'<ul>'+eventi.map(e=>'<li>'+esc(e.m)+'</li>').join('')+'</ul>':'')+'</section>';
 }
 function mostraEsito(r,azione){
   const suoni=suoniDellaMossa(partita,r,azione,carte);
@@ -647,8 +692,17 @@ function mostraEsito(r,azione){
       erroreProfilo='';
     }catch{erroreProfilo='Impossibile salvare il risultato nel profilo locale.';}
   }
+  if(!r.errore&&partita&&(azione||r.eventi?.length)){
+    const attore=etichettaGiocatore(giocatoreDiTurno(partita));
+    const risolta=r.effettiVisivi?.some(e=>e.tipo==='risolta');
+    const titolo=risolta?'Risoluzione della catena':azione?.tipo==='passa'?attore+' · passa la priorità':
+      r.stato.turno!==partita.turno?'Turno '+r.stato.turno+' · '+etichettaGiocatore(r.stato.attivo):
+      r.stato.fase!==partita.fase?attore+' · '+fasi[r.stato.fase]:
+      attore+' · '+({gioca:'gioca una carta',salpa:'muove un’unità',attiva:'attiva un’abilità',scegli:'sceglie',nascondi:'nasconde una carta'}[azione?.tipo]??'azione risolta');
+    ultimoPassaggio={titolo,eventi:(r.eventi??[]).slice(-3)};
+  }
   partita=r.stato;errorePartita=r.errore??'';
-  selezionata=null;giocataInSospeso=null;
+  selezionata=null;giocataInSospeso=null;zoneGiocata=undefined;
   suoni.forEach((nome,i)=>audioGioco.riproduci(nome,i*.075));
   render();
   if(nuovoScontro)app.querySelector('.campo-in-scontro')?.classList.add('apertura-scontro');
@@ -738,6 +792,7 @@ function chiudiTutorial(){
 
 function avviaPartita() {
   const mazzi=[opzioniMazzi()[Number(mazzoScelto)],opzioniRivali()[Number(rivaleScelto)]];
+  ultimoPassaggio=undefined;zoneGiocata=undefined;
   partita=nuovaPartita(mazzi,{soglia,seme});
   sessionePartita={id:idLocale(),profilo:profilo.id,
     avversario:rivaleAutomatico?'Bot':nomeOspite||'Giocatore 2'};
@@ -871,6 +926,7 @@ app.addEventListener('input',e=>{
 });
 function pulisciTrascinamento(){
   trascinamento?.fantasma?.remove();
+  app.querySelector('.origine-trascinata')?.classList.remove('origine-trascinata');
   for(const zona of app.querySelectorAll('.rilascio-valido,.rilascio-attivo')){
     zona.classList.remove('rilascio-valido','rilascio-attivo');
     delete zona.dataset.rilascio;
@@ -879,6 +935,7 @@ function pulisciTrascinamento(){
 }
 function avviaTrascinamento(origine){
   const carta=origine.closest('[data-trascina]');
+  const uid=origine.dataset.unita;
   if(origine.closest('[data-trascina-effetto]')){
     const bersagli=new Map();
     for(const elemento of app.querySelectorAll('[data-mossa]')){
@@ -893,9 +950,9 @@ function avviaTrascinamento(origine){
     trascinamento={stato:partita,destinazioni:bersagli};
     return;
   }
-  if(!carta)return;
-  const indice=Number(carta.dataset.trascina);
-  const destinazioni=destinazioniTrascinamento(azioni,indice,carte[carta.dataset.carta].tipo);
+  if(!carta&&!uid)return;
+  const indice=carta?Number(carta.dataset.trascina):undefined;
+  const destinazioni=uid?destinazioniUnita(azioni,uid):destinazioniTrascinamento(azioni,indice,carte[carta.dataset.carta].tipo);
   if(!destinazioni.size)return;
   trascinamento={indice,stato:partita,destinazioni};
   for(const zona of destinazioni.keys()){
@@ -911,7 +968,7 @@ let gestoMouse, ignoraClic;
 const zonaSottoPuntatore=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-rilascio]');
 app.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse'||e.button!==0)return;
-  const origine=e.target.closest('[data-trascina],[data-trascina-effetto]');
+  const origine=e.target.closest('[data-trascina],[data-trascina-effetto],[data-unita]');
   if(origine)gestoMouse={origine,id:e.pointerId,x:e.clientX,y:e.clientY};
 });
 window.addEventListener('pointermove',e=>{
@@ -929,22 +986,28 @@ window.addEventListener('pointermove',e=>{
     const fantasma=document.createElement('span');
     fantasma.className='carta-trascinata';
     fantasma.setAttribute('aria-hidden','true');
-    fantasma.textContent=carte[gesto.origine.dataset.carta]?.nome??'Effetto in risoluzione';
+    const c=carte[gesto.origine.dataset.carta];
+    fantasma.innerHTML=c?svg(c)+'<strong>'+esc(nome(c))+'</strong>':'<strong>Effetto in risoluzione</strong>';
+    gestisciImmagini(fantasma);
+    gesto.origine.classList.add('origine-trascinata');
     app.append(fantasma);
     trascinamento.fantasma=fantasma;
   }
   trascinamento.fantasma.style.left=Math.min(e.clientX+12,innerWidth-160)+'px';
-  trascinamento.fantasma.style.top=Math.min(e.clientY+12,innerHeight-62)+'px';
+  trascinamento.fantasma.style.top=Math.max(2,Math.min(e.clientY+12,innerHeight-135))+'px';
   app.querySelector('.rilascio-attivo')?.classList.remove('rilascio-attivo');
   zonaSottoPuntatore(e)?.classList.add('rilascio-attivo');
 });
 app.addEventListener('dragstart',e=>{
-  if(e.target.closest('[data-trascina],[data-trascina-effetto]'))e.preventDefault();
+  if(e.target.closest('[data-trascina],[data-trascina-effetto],[data-unita]'))e.preventDefault();
 });
-window.addEventListener('pointercancel',()=>{
+function annullaTrascinamento(){
   gestoMouse=undefined;
   pulisciTrascinamento();
-});
+}
+window.addEventListener('pointercancel',annullaTrascinamento);
+window.addEventListener('blur',annullaTrascinamento);
+window.addEventListener('keydown',e=>{if(e.key==='Escape')annullaTrascinamento();});
 window.addEventListener('pointerup',e=>{
   if(e.pointerId!==gestoMouse?.id)return;
   gestoMouse=undefined;
@@ -957,6 +1020,7 @@ window.addEventListener('pointerup',e=>{
   setTimeout(()=>{ignoraClic=false;},0);
   if(!opzioni?.length)return;
   if(opzioni.length===1){esegui(opzioni[0],prospettiva());return;}
+  zoneGiocata=opzioni;
   giocataInSospeso=dati.indice;
   render();
 });
@@ -966,6 +1030,7 @@ app.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
   const {carta,mossa,comando,id,unita,giocata}=b.dataset;
+  if(b.dataset.pila){apriPila(b.dataset.pila,Number(b.dataset.lato));return;}
   if(carta)aggiornaIspezione(b);
   if(b.dataset.avatar||comando==='avatar-indietro'||comando==='avatar-avanti'){
     const indice=avatarDisponibili.indexOf(avatarScelto);
@@ -1056,8 +1121,8 @@ app.addEventListener('click',e=>{
   if(comando==='inizia-turno'){iniziaTurnoUmano();return;}
   if(mossa!==undefined){esegui(azioni[Number(mossa)],prospettiva());return;}
   if(unita){selezionata=selezionata===unita?null:unita;render();return;}
-  if(giocata!==undefined){giocataInSospeso=Number(giocata);render();return;}
-  if(comando==='annulla-giocata'){giocataInSospeso=null;render();return;}
+  if(giocata!==undefined){zoneGiocata=undefined;giocataInSospeso=Number(giocata);render();return;}
+  if(comando==='annulla-giocata'){zoneGiocata=undefined;giocataInSospeso=null;render();return;}
   if(comando==='rivincita'&&partita?.vincitore!=null){
     seme=(seme+1)>>>0;
     avviaPartita();

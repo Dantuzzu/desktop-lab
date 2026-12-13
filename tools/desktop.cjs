@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url');
 
 const origine='tavolo://gioco';
 const verifica=process.argv.includes('--verifica');
+const compatta=verifica&&process.argv.includes('--finestra-compatta');
 app.setName('Tavolo TCG');
 protocol.registerSchemesAsPrivileged([{scheme:'tavolo',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 
@@ -31,7 +32,7 @@ async function avvia(){
     }
   });
   ambiente.setPermissionRequestHandler((_contents,_permesso,consenti)=>consenti(false));
-  const finestra=new BrowserWindow({title:'Tavolo TCG',width:1440,height:940,show:!verifica,
+  const finestra=new BrowserWindow({title:'Tavolo TCG',width:compatta?920:1440,height:compatta?760:940,show:!verifica,
     icon:join(radice,'src/grafica/icona-tavolo.png'),
     webPreferences:{partition:partizione,contextIsolation:true,sandbox:true,nodeIntegration:false}});
   finestra.removeMenu();
@@ -135,6 +136,39 @@ async function avvia(){
       const nuova=await attendi('#avvia');
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
+      await attendi('.tabellone-punti');
+      if(document.documentElement.scrollWidth>innerWidth+2)
+        throw Error('Il tavolo supera la larghezza della finestra.');
+      await attendi('.flotta-propria .postazione-comando p');
+      (await attendi('.flotta-propria [data-pila="scarti"]')).click();
+      const pila=await attendi('#dialogo-pile[open]');
+      if(!pila.querySelector('h2').textContent.startsWith('Scarti'))return false;
+      pila.close();
+      await new Promise(r=>setTimeout(r,200));
+      const carteGiocabili=Array.from(document.querySelectorAll('.carta-mano[data-trascina]'));
+      if(!carteGiocabili.length)throw Error('Nessuna carta per il collaudo del trascinamento.');
+      const carta=carteGiocabili[0];
+      const punta=(nodo,tipo,x,y,buttons)=>nodo.dispatchEvent(new PointerEvent(tipo,
+        {bubbles:true,pointerType:'mouse',pointerId:1,button:0,buttons,clientX:x,clientY:y}));
+      const r=carta.getBoundingClientRect();
+      punta(carta,'pointerdown',r.left+10,r.top+10,1);
+      punta(window,'pointermove',r.left+30,r.top+10,1);
+      if(!document.querySelector('.carta-trascinata .visuale-carta'))
+        throw Error('L’anteprima del trascinamento non è comparsa.');
+      const zona=document.querySelector('[data-rilascio="base"], [data-rilascio="catena"], [data-rilascio^="campo:"]');
+      if(!zona)throw Error('Nessuna destinazione legale evidenziata.');
+      zona.scrollIntoView({block:'center'});
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const z=zona.getBoundingClientRect(), x=z.left+z.width/2;
+      const alto=Math.max(z.top,document.querySelector('.barra-partita').getBoundingClientRect().bottom+2);
+      const basso=Math.min(innerHeight,z.bottom);
+      const y=(alto+basso)/2;
+      punta(window,'pointermove',x,y,1);
+      if(!zona.classList.contains('rilascio-attivo'))
+        throw Error('Destinazione non evidenziata al passaggio: '+zona.dataset.rilascio+' · '+document.elementFromPoint(x,y)?.className);
+      punta(window,'pointerup',x,y,0);
+      if(carta.isConnected)throw Error('Il rilascio non ha avviato la giocata o la scelta della variante.');
+      await new Promise(r=>setTimeout(r,25));
       const uscita=await attendi('[data-comando="uscita"]');
       const conferma=window.confirm;
       try{window.confirm=()=>true;uscita.click();}finally{window.confirm=conferma;}

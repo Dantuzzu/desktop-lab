@@ -31,6 +31,11 @@
       <label>Effetti sonori <input type="range" min="0" max="100" step="1" value="65" data-volume="effetti"><output>65%</output></label>
     </div><p id="traccia-audio"></p><p id="stato-audio" role="status"></p></dialog>
   <audio id="musica-gioco" preload="none" hidden></audio>
+  <dialog id="dialogo-pile" aria-labelledby="titolo-pila">
+    <form method="dialog"><button class="chiudi" aria-label="Chiudi la pila">×</button></form>
+    <h2 id="titolo-pila"></h2>
+    <div class="registro-pila"><div class="lista-pile" aria-label="Carte dalla più recente"></div><div class="scheda-pila"></div></div>
+  </dialog>
   <dialog id="anteprima-dialogo" aria-label="Anteprima carta"><form method="dialog"><button class="chiudi" aria-label="Chiudi l’anteprima">×</button></form><div id="anteprima-carta"></div></dialog>
   <script type="module" src="/src/app.js"></script>
 </body>

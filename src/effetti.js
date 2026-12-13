@@ -35,6 +35,23 @@ export function destinazioniTrascinamento(mosse,indice,tipoCarta){
   return destinazioni;
 }
 
+export function destinazioniUnita(mosse,uid){
+  const destinazioni=new Map();
+  for(const mossa of mosse){
+    if(mossa.tipo!=='salpa'||mossa.uid!==uid)continue;
+    const zona=mossa.pos<0?'base':'campo:'+mossa.pos;
+    const opzioni=destinazioni.get(zona)??[];
+    opzioni.push(mossa);
+    destinazioni.set(zona,opzioni);
+  }
+  return destinazioni;
+}
+
+export function ritmoBot(stato,eventi){
+  if(stato.scelta||stato.catena.length)return eventi?1100:730;
+  return eventi?980:570;
+}
+
 export function rilevaUnita(app){
   return new Map([...app.querySelectorAll('.unita[data-uid]')].map(elemento=>[
     elemento.dataset.uid,{rettangolo:elemento.getBoundingClientRect(),
@@ -69,7 +86,7 @@ export function preparaEffettiVisivi(app,eventi){
     if(gruppo)gruppo.numero+=(e.numero??1);
     else gruppi.set(chiave,{...e,numero:e.numero??1});
   }
-  return [...gruppi.values()].slice(0,12).map(e=>({...e,prima:e.uid?ancora(app,e)?.getBoundingClientRect():null}));
+  return [...gruppi.values()].slice(0,12).map(e=>({...e,prima:e.tipo==='pesca'?app.querySelector('[data-mazzo="'+e.p+'"]')?.getBoundingClientRect():e.uid?ancora(app,e)?.getBoundingClientRect():null}));
 }
 
 export function mostraEffettiVisivi(app,eventi){
@@ -85,7 +102,27 @@ export function mostraEffettiVisivi(app,eventi){
     const ancoraAttuale=elemento?.getBoundingClientRect();
     const cartaPresente=e.uid&&app.querySelector('.unita[data-uid="'+e.uid+'"], .comando[data-uid="'+e.uid+'"]');
     const r=(cartaPresente||!e.uid)?ancoraAttuale:(e.prima??ancoraAttuale);
-    if(!r||!r.width||r.bottom<0||r.top>innerHeight)continue;
+    if(!r||!r.width||(e.tipo!=='pesca'&&(r.bottom<0||r.top>innerHeight)))continue;
+    if(e.tipo==='pesca'&&movimento&&e.prima){
+      const arrivo=r.top+r.height*.33;
+      const x=Math.max(24,Math.min(innerWidth-24,r.left+r.width/2));
+      const y=Math.max(40,Math.min(innerHeight-45,arrivo));
+      for(let i=0;i<Math.min(3,e.numero);i++){
+        const dorso=document.createElement('span');
+        dorso.className='dorso-pescato';
+        dorso.setAttribute('aria-hidden','true');
+        dorso.style.left=e.prima.left+e.prima.width/2+'px';
+        dorso.style.top=e.prima.top+e.prima.height/2+'px';
+        dorso.textContent='◆';
+        piano.append(dorso);
+        const dx=x-e.prima.left-e.prima.width/2+12*i,dy=y-e.prima.top-e.prima.height/2;
+        const volo=dorso.animate([{transform:'translate(-50%,-50%) scale(.6)',opacity:.82},
+          {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) rotate(12deg)',opacity:.98,offset:.85},
+          {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.9)',opacity:0}],
+          {duration:500,delay:i*65,easing:'ease-out',fill:'both'});
+        volo.onfinish=()=>dorso.remove();
+      }
+    }
     const effetto=document.createElement('span');
     effetto.className='segnale-visivo segnale-'+e.tipo;
     effetto.style.left=Math.max(55,Math.min(innerWidth-55,r.left+r.width/2))+'px';

@@ -49,7 +49,7 @@ export function creaMotore(carte,formato={}) {
         return {id:c?.id,nome:c?.nome??'Campo '+(i+1),punti:c?.puntiCampo??punti,controllo:null,ultimo:null,unita:[],
           ...(pescato?{portatoDa:i}:{})};
       }),
-      giocatori:mazzi.map((m,p)=>({legend:m.legend,campione:m.champion,mazzo:mescola(espandi(m.main),seme+p*31),
+      giocatori:mazzi.map((m,p)=>({legend:m.legend,campione:m.champion,campioneScelto:m.champion,mazzo:mescola(espandi(m.main),seme+p*31),
         rune:mescola(espandi(m.rune),seme+p*71),canalizzate:[],energia:0,energiaIncantesimi:0,entranoPronte:false,potere:Object.fromEntries(domini.map(d=>[d,0])),
         mano:[],scarti:[],esilio:[],base:[],artefatti:[],leggendaPronta:true,scartateNelTurno:0,punti:0}))};
     for (const p of s.giocatori) p.mano.push(...p.mazzo.splice(0,5));
