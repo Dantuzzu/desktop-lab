@@ -31,6 +31,7 @@ async function avvia(){
   });
   ambiente.setPermissionRequestHandler((_contents,_permesso,consenti)=>consenti(false));
   const finestra=new BrowserWindow({title:'Tavolo TCG',width:1440,height:940,show:!verifica,
+    icon:join(radice,'src/grafica/icona-tavolo.png'),
     webPreferences:{partition:partizione,contextIsolation:true,sandbox:true,nodeIntegration:false}});
   finestra.removeMenu();
   finestra.webContents.setWindowOpenHandler(()=>({action:'deny'}));
@@ -40,6 +41,7 @@ async function avvia(){
     const esito=await finestra.webContents.executeJavaScript(`Promise.all([
       fetch('/catalogo-locale.json').then(r=>r.json()).then(d=>(d.decks??d.mazzi).length===6),
       fetch('/src/grafica/atlante-tutorial.jpg').then(r=>r.ok),
+      fetch('/src/grafica/icona-tavolo.png').then(r=>r.ok&&r.headers.get('Content-Type')==='image/png'),
       fetch('/src/stile.css').then(r=>r.ok)
     ]).then(v=>v.every(Boolean)&&!!document.querySelector('#crea-account'))`);
     if(!esito)throw Error('Catalogo, risorse o schermata del profilo non disponibili.');

@@ -302,3 +302,9 @@ Estrai l’intera cartella dallo ZIP e apri **Tavolo TCG.exe**. Il comando dello
 
 Compilazione con il nuovo accesso: `node tools/distribuzione.mjs build 1.7.0`.
 Archivio di distribuzione completo: `node tools/distribuzione.mjs zip 1.7.0`.
+
+### Icona del launcher
+
+L’emblema originale è in `src/grafica/icona-tavolo.png`. Per rigenerare l’ICO multirisoluzione usa `powershell -NoProfile -File tools/icona-windows.ps1`. La compilazione incorpora l’ICO nell’eseguibile Windows e controlla tutte le immagini della risorsa prima di produrre il pacchetto.
+
+Per la versione 1.7.1, usa `node tools/distribuzione.mjs build 1.7.1` e `node tools/distribuzione.mjs zip 1.7.1`.

@@ -1,3 +1,4 @@
+import {Data,NtExecutable,NtExecutableResource,Resource} from 'resedit';
 import {createHash} from 'node:crypto';
 import {cp,mkdir,readFile,readdir,rename,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
@@ -42,13 +43,36 @@ async function copiaSePresente(da,a){
   try{await cp(da,a,{recursive:true});}
   catch(e){if(e.code!=='ENOENT')throw e;}
 }
+async function incorporaIcona(percorso){
+  const dati=await readFile(percorso);
+  const exe=NtExecutable.from(dati);
+  const risorse=NtExecutableResource.from(exe);
+  const gruppi=Resource.IconGroupEntry.fromEntries(risorse.entries);
+  if(gruppi.length!==1)throw Error('Gruppo icona Windows inatteso nell’eseguibile.');
+  const icona=Data.IconFile.from(await readFile(join(radice,'src/grafica/icona-tavolo.ico')));
+  const gruppo=gruppi[0];
+  const immagini=icona.icons.map(i=>i.data);
+  Resource.IconGroupEntry.replaceIconsForResource(risorse.entries,gruppo.id,gruppo.lang,immagini);
+  risorse.outputResource(exe);
+  const aggiornato=Buffer.from(exe.generate());
+  const controllo=NtExecutableResource.from(NtExecutable.from(aggiornato));
+  const [incorporata]=Resource.IconGroupEntry.fromEntries(controllo.entries);
+  const immaginiIncorporate=incorporata.getIconItemsFromEntries(controllo.entries);
+  if(immagini.length!==immaginiIncorporate.length||immagini.some((i,n)=>
+    !immaginiIncorporate[n].isRaw()||!Buffer.from(i.bin).equals(Buffer.from(immaginiIncorporate[n].bin))))
+    throw Error('Verifica dell’icona incorporata non riuscita.');
+  await writeFile(percorso,aggiornato);
+}
+
 async function compila(versione){
   await mkdir(archivio,{recursive:true});
   const destinazione=join(archivio,'Tavolo-TCG-'+versione);
   const provvisoria=await mkdtemp(join(archivio,'.build-'));
   try{
     await cp(join(radice,'node_modules/electron/dist'),provvisoria,{recursive:true});
-    await rename(join(provvisoria,'electron.exe'),join(provvisoria,'Tavolo TCG.exe'));
+    const eseguibile=join(provvisoria,'Tavolo TCG.exe');
+    await rename(join(provvisoria,'electron.exe'),eseguibile);
+    await incorporaIcona(eseguibile);
     const app=join(provvisoria,'resources','app');
     await mkdir(join(app,'tools'),{recursive:true});
     await mkdir(join(app,'user-output'),{recursive:true});

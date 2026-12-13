@@ -14,7 +14,7 @@ createServer(async (req,res) => {
     return;
   }
   const file = path === '/' ? 'index.html' : path.slice(1);
-  const illustrazione=/^src\/grafica\/(arena-ardesia|campi-illustrati|atlante-collaudo|atlante-tutorial)\.jpg$/.test(file);
+  const illustrazione=file==='src/grafica/icona-tavolo.png'||/^src\/grafica\/(arena-ardesia|campi-illustrati|atlante-collaudo|atlante-tutorial)\.jpg$/.test(file);
   const musica=/^src\/musica\/[a-z][a-z-]*\.mp3$/.test(file);
   const locale=/^illustrazioni\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(?:png|jpe?g|webp|avif)$/.test(file);
   if (!locale&&!illustrazione&&!musica&&!/^(?:src\/(?:[a-z]+\/)*)?[a-z][a-z.-]*\.(html|js|css)$/.test(file)) {
