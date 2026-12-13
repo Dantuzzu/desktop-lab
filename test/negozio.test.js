@@ -1,3 +1,5 @@
+import {tavolaPrecostruita} from '../src/tavole-precostruiti.js';
+import {arteCarta} from '../src/art.js';
 import {preparaCatalogoIntegrato} from '../src/catalogo-integrato.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,4 +97,14 @@ test('il catalogo integrato accetta solo i sei precostruiti e usa illustrazioni 
   assert.ok(Object.values(integrato.carte).every(c=>!Object.hasOwn(c,'artworkUrl')));
   assert.throws(()=>preparaCatalogoIntegrato({...fonte,decks:[...altri,{...primo,nome:'Lista alterata',name:'Lista alterata'}]}),/sei precostruiti/);
   assert.throws(()=>preparaCatalogoIntegrato({...fonte,decks:[...altri]}),/sei precostruiti/);
+});
+
+test('tutte le carte dei precostruiti renderizzano da un atlante incluso', {skip:!existsSync(catalogo)},()=>{
+  const {carte}=preparaCatalogoIntegrato(JSON.parse(readFileSync(catalogo,'utf8')));
+  for(const carta of Object.values(carte)){
+    const tavola=tavolaPrecostruita(carta.id);
+    assert.ok(tavola,carta.nome);
+    assert.ok(existsSync(new URL('..'+tavola.file,import.meta.url)),tavola.file);
+    assert.ok(arteCarta(carta).includes('src="'+tavola.file+'"'),carta.nome);
+  }
 });

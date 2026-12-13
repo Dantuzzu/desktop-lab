@@ -1,3 +1,4 @@
+import {tavolaPrecostruita} from '../src/tavole-precostruiti.js';
 import {preparaCatalogoIntegrato} from '../src/catalogo-integrato.js';
 import {Data,NtExecutable,NtExecutableResource,Resource} from 'resedit';
 import {createHash} from 'node:crypto';
@@ -67,7 +68,14 @@ async function incorporaIcona(percorso){
 
 async function compila(versione){
   const catalogo=await leggi(join(radice,'user-output/precon-completi.json'));
-  preparaCatalogoIntegrato(catalogo);
+  const {carte}=preparaCatalogoIntegrato(catalogo);
+  const atlanti=new Set();
+  for(const carta of Object.values(carte)){
+    const tavola=tavolaPrecostruita(carta.id);
+    if(!tavola)throw Error('Illustrazione integrata mancante per '+carta.nome+'.');
+    atlanti.add(tavola.file.slice(1));
+  }
+  for(const file of atlanti)await readFile(join(radice,file));
   for(const carta of Object.values(catalogo.carte??catalogo.cards)){
     delete carta.artworkUrl;
     delete carta.image_url;

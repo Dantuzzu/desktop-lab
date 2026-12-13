@@ -76,6 +76,25 @@ async function avvia(){
     })()`);
     if(!musicaLocale)throw Error('Una traccia musicale locale non è decodificabile.');
 
+    const tavole=await finestra.webContents.executeJavaScript(`(async()=>{
+      const {preparaCatalogoIntegrato}=await import('/src/catalogo-integrato.js');
+      const {tavolaPrecostruita}=await import('/src/tavole-precostruiti.js');
+      const {carte}=preparaCatalogoIntegrato(await fetch('/catalogo-locale.json').then(r=>r.json()));
+      const file=new Set();
+      for(const carta of Object.values(carte)){
+        const tavola=tavolaPrecostruita(carta.id);
+        if(!tavola)return false;
+        file.add(tavola.file);
+      }
+      for(const percorso of file){
+        const immagine=new Image();
+        immagine.src=percorso;
+        await immagine.decode();
+        if(immagine.naturalWidth<1000||immagine.naturalHeight<800)return false;
+      }
+      return CSS.supports('object-view-box','xywh(0% 0% 25% 25%)');
+    })()`);
+    if(!tavole)throw Error('Atlanti delle carte non disponibili offline.');
     const tutorial=await finestra.webContents.executeJavaScript(`(async()=>{
       async function attendi(selettore){
         const entro=performance.now()+5000;
@@ -86,14 +105,26 @@ async function avvia(){
         }
         throw Error('Schermata non disponibile: '+selettore);
       }
+      async function tavoleVisibili(zona,numero){
+        const entro=performance.now()+5000;
+        while(performance.now()<entro){
+          const immagini=[...document.querySelectorAll(zona+' .tavola-pronta > .tavola-carta')];
+          if(immagini.length>=numero&&immagini.every(img=>img.naturalWidth>0&&getComputedStyle(img).visibility==='visible'&&
+            getComputedStyle(img).objectViewBox!=='none'))return true;
+          await new Promise(r=>setTimeout(r,25));
+        }
+        throw Error('Illustrazioni non visibili: '+zona);
+      }
       const form=await attendi('#crea-account');
       if(!document.querySelector('#accedi-account')||document.querySelector('[data-iniziale]'))return false;
       form.elements.nome.value='Profilo di collaudo';
       form.requestSubmit(form.querySelector('button[type="submit"]'));
       (await attendi('[data-comando="avanti-introduzione"]')).click();
       await attendi('[data-iniziale]');
+      await tavoleVisibili('.scelta-iniziale',12);
       (await attendi('[data-comando="conferma-iniziale"]:enabled')).click();
       const avvio=await attendi('#avvia');
+      await tavoleVisibili('.ritratto-mazzo',2);
       if(avvio.elements.mazzo.options.length!==1||avvio.elements.rivale.options.length!==6||
         document.querySelector('input[type="file"]'))return false;
       location.hash='mazzi';
@@ -103,6 +134,7 @@ async function avvia(){
       location.hash='partita';
       const nuova=await attendi('#avvia');
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
+      await tavoleVisibili('.carte-mano',5);
       const uscita=await attendi('[data-comando="uscita"]');
       const conferma=window.confirm;
       try{window.confirm=()=>true;uscita.click();}finally{window.confirm=conferma;}

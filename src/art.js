@@ -1,3 +1,4 @@
+import {tavolaPrecostruita} from './tavole-precostruiti.js';
 
 import { ritrattoLux, ritrattoStudioso, poroSullaNeve, fratturaPrismatica, cieloDiComete, pianoInterrotto } from './illustrazioni.js';
 
@@ -215,6 +216,9 @@ const tavoleTutorial=new Map([
   ['sentinella',1],['scorta',5],['saetta',6],['runa',7]
 ]);
 function riquadroLocale(c,variante){
+  const tavola=tavolaPrecostruita(c.id);
+  if(tavola)return '<img class="tavola-carta" style="--riquadro:'+tavola.riquadro+
+    '" src="'+tavola.file+'" alt="" loading="lazy" decoding="async">';
   let scelta;
   let atlante='atlante-collaudo';
   if(c.set==='tutorial'){
