@@ -124,6 +124,16 @@ async function avvia(){
       await attendi('[data-iniziale]');
       await tavoleVisibili('.scelta-iniziale',12);
       (await attendi('[data-comando="conferma-iniziale"]:enabled')).click();
+      await attendi('#avvia');
+      location.hash='collezione';
+      const possesso=await attendi('[data-filtro="possesso"]');
+      const tutte=document.querySelectorAll('.scheda-collezione').length;
+      possesso.value='solo';
+      possesso.dispatchEvent(new Event('change',{bubbles:true}));
+      const filtrate=[...document.querySelectorAll('.scheda-collezione')];
+      if(!filtrate.length||filtrate.length>=tutte||filtrate.some(c=>c.querySelector('.azioni-collezione strong').textContent.startsWith('0/')))
+        throw Error('Il filtro Solo possedute mostra copie non possedute.');
+      location.hash='partita';
       const avvio=await attendi('#avvia');
       await tavoleVisibili('.ritratto-mazzo',2);
       if(avvio.elements.mazzo.options.length!==1||avvio.elements.rivale.options.length!==6||
@@ -137,6 +147,9 @@ async function avvia(){
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
       await attendi('.tabellone-punti');
+      const manoRivale=await attendi('.mano-rivale');
+      if(manoRivale.querySelectorAll('.dorso-pila').length!==5||manoRivale.querySelector('[data-carta],img'))
+        throw Error('La mano coperta non rispetta la riservatezza.');
       if(document.documentElement.scrollWidth>innerWidth+2)
         throw Error('Il tavolo supera la larghezza della finestra.');
       await attendi('.flotta-propria .postazione-comando p');

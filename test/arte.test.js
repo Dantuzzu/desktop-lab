@@ -1,7 +1,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {destinazioniTrascinamento,destinazioniUnita,ritmoBot} from '../src/effetti.js';
+import {destinazioniTrascinamento,destinazioniUnita,ritmoBot,cartaVistaNellaScelta,centriPuntamento} from '../src/effetti.js';
 import {arte,arteCarta,immagineSicura} from '../src/art.js';
 
 test('la stessa scheda genera la stessa illustrazione vettoriale locale',()=>{
@@ -112,4 +112,19 @@ test('il bot lascia più tempo per leggere gli esiti e la catena',()=>{
   const tavolo={catena:[],scelta:null};
   assert.ok(ritmoBot(tavolo,2)>ritmoBot(tavolo,0));
   assert.ok(ritmoBot({...tavolo,catena:[{}]},2)>ritmoBot(tavolo,2));
+});
+
+test('l’anteprima di Visione espone la prima carta soltanto a chi sceglie',()=>{
+  const s={giocatori:[{mazzo:['segreta']},{mazzo:['altra']}],scelta:{p:0,job:{a:{azioni:[{tipo:'VISIONE'}]},f:{id:'fonte'}}}};
+  assert.equal(cartaVistaNellaScelta(s,0),'segreta');
+  assert.equal(cartaVistaNellaScelta(s,1),null);
+  assert.equal(cartaVistaNellaScelta({...s,scelta:null},0),null);
+});
+
+test('la freccia collega due carte e viene omessa senza una destinazione',()=>{
+  const carta=(left,top)=>({getBoundingClientRect:()=>({left,top,width:20,height:30})});
+  const a=carta(10,20),b=carta(90,110);
+  assert.deepEqual(centriPuntamento(a,b),{a:{x:20,y:35},b:{x:100,y:125}});
+  assert.equal(centriPuntamento(a,null),null);
+  assert.equal(centriPuntamento(a,a),null);
 });

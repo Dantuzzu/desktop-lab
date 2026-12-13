@@ -86,6 +86,7 @@ test('tutti i precostruiti reali costano quindici euro e accreditano tutte le co
     assert.equal(offerta.prezzo,1500);
     const profilo=riscattaIniziale(base,offerta.id,vetrina);
     assert.equal(profilo.collezione.mazziAccreditati.length,1);
+    assert.deepEqual(profilo.collezione.jolly,{comune:6,nonComune:0,rara:0,epica:0});
     const somma=Object.values(profilo.collezione.copie).reduce((a,b)=>a+b,0)+
       Object.values(profilo.collezione.jolly).reduce((a,b)=>a+b,0);
     assert.equal(somma,53+offerta.mazzo.campi.length);

@@ -13,7 +13,7 @@ const etichette={
 };
 
 function ancora(app,e){
-  if(e.tipo==='pesca')return app.querySelector('[data-mano="'+e.p+'"]')??app.querySelector('[data-mazzo="'+e.p+'"]');
+  if(e.tipo==='pesca')return app.querySelector('[data-mano="'+e.p+'"] :is(.carte-mano,.dorsi-rivali)')??app.querySelector('[data-mazzo="'+e.p+'"]');
   if(e.tipo==='catena')return app.querySelector('.zona-catena .prossima')??app.querySelector('.zona-catena');
   if(e.uid){
     const carta=app.querySelector('.unita[data-uid="'+e.uid+'"], .comando[data-uid="'+e.uid+'"]');
@@ -48,8 +48,8 @@ export function destinazioniUnita(mosse,uid){
 }
 
 export function ritmoBot(stato,eventi){
-  if(stato.scelta||stato.catena.length)return eventi?1100:730;
-  return eventi?980:570;
+  if(stato.scelta||stato.catena.length)return eventi?1370:850;
+  return eventi?1240:690;
 }
 
 export function rilevaUnita(app){
@@ -66,7 +66,7 @@ export function animaUnita(app,prima){
     const zona=elemento.closest('[data-campo],[data-base]')?.dataset;
     const r=elemento.getBoundingClientRect();
     let fotogrammi;
-    if(!origine)fotogrammi=[{opacity:.22,transform:'translateY(14px) scale(.91)'},{opacity:1,transform:'none'}];
+    if(!origine)fotogrammi=[{opacity:.24,transform:'translateY(26px) scale(.84)'},{opacity:1,transform:'none'}];
     else if(origine.zona?.campo!==zona?.campo||origine.zona?.base!==zona?.base){
       const limita=n=>Math.max(-260,Math.min(260,n));
       fotogrammi=[{transform:'translate('+limita(origine.rettangolo.left-r.left)+'px,'+
@@ -74,7 +74,7 @@ export function animaUnita(app,prima){
     }else if(origine.pronta!==elemento.classList.contains('unita-pronta')){
       fotogrammi=[{rotate:origine.pronta?'0deg':'-7deg'},{rotate:origine.pronta?'-7deg':'0deg'}];
     }
-    if(fotogrammi)elemento.animate(fotogrammi,{duration:250,easing:'ease-out'});
+    if(fotogrammi)elemento.animate(fotogrammi,{duration:420,easing:'cubic-bezier(.15,.83,.3,1)'});
   }
 }
 
@@ -133,4 +133,41 @@ export function mostraEffettiVisivi(app,eventi){
     piano.append(effetto);
     setTimeout(()=>effetto.remove(),720);
   }
+}
+
+export function centriPuntamento(fonte,bersaglio){
+  if(!fonte||!bersaglio||fonte===bersaglio)return null;
+  const centro=e=>{const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};};
+  const a=centro(fonte),b=centro(bersaglio);
+  return Math.hypot(b.x-a.x,b.y-a.y)>12?{a,b}:null;
+}
+
+export function disegnaPuntamento(punti,confermata=false){
+  const piano=document.querySelector('#effetti-visivi');
+  piano?.querySelector('.puntamento-anteprima')?.remove();
+  if(!piano||!punti)return;
+  if(confermata)piano.querySelector('.puntamento-confermato')?.remove();
+  const {a,b}=punti, dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  const ux=dx/d,uy=dy/d;
+  const inizio={x:a.x+ux*9,y:a.y+uy*9},fine={x:b.x-ux*8,y:b.y-uy*8};
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('class','puntamento '+(confermata?'puntamento-confermato':'puntamento-anteprima'));
+  svg.setAttribute('aria-hidden','true');
+  const linea=document.createElementNS(ns,'path');
+  linea.setAttribute('d','M '+inizio.x+' '+inizio.y+' Q '+((a.x+b.x)/2-uy*32)+' '+
+    ((a.y+b.y)/2+ux*32)+' '+fine.x+' '+fine.y);
+  const punta=document.createElementNS(ns,'path');
+  punta.setAttribute('d','M '+fine.x+' '+fine.y+' L '+(fine.x-ux*18-uy*7)+' '+(fine.y-uy*18+ux*7)+
+    ' L '+(fine.x-ux*18+uy*7)+' '+(fine.y-uy*18-ux*7)+' Z');
+  punta.setAttribute('class','punta-freccia');
+  svg.append(linea,punta);
+  piano.append(svg);
+  if(confermata)setTimeout(()=>svg.remove(),920);
+}
+
+export function cartaVistaNellaScelta(stato,prospettiva){
+  const scelta=stato.scelta;
+  if(!scelta||scelta.p!==prospettiva)return null;
+  if(scelta.job.a.azioni[0].tipo==='VISIONE')return stato.giocatori[prospettiva].mazzo[0]??null;
+  return scelta.job.f.id??null;
 }

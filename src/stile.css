@@ -871,3 +871,50 @@ dialog[open]::backdrop{opacity:1}
  .registro-pila{grid-template-columns:minmax(0,1fr)}
  .lista-pile{max-height:24dvh}
 }
+
+/* Metà speculari: la base affaccia sui campi, rune e pile delimitano l’esterno. */
+.tavolo{grid-template-rows:auto;gap:.45rem .65rem}
+.percorso-turno{grid-row:1/9}
+.flotta{padding:.32rem;border:1px solid #c09f715c;border-radius:8px;
+  background:linear-gradient(120deg,#143544b5,#142734bd)}
+.flotta-propria{grid-template-columns:minmax(135px,1fr) minmax(120px,1fr) minmax(0,2.4fr) minmax(140px,1.3fr);
+  grid-template-areas:"comando leggenda base base" "mazzi mazzi rune rune"}
+.flotta-rivale{grid-template-columns:minmax(140px,1.3fr) minmax(0,2.4fr) minmax(120px,1fr) minmax(135px,1fr);
+  grid-template-areas:"rune rune mazzi mazzi" "base base leggenda comando";
+  background:linear-gradient(120deg,#233143d9,#372b3d95)}
+.flotta-titolo{border:1px solid #ae916566;border-radius:6px;padding:.35rem;flex-wrap:wrap;gap:.36rem}
+.flotta-titolo .medaglione small{display:block;color:#ffdfaa;font-size:.73rem;margin-bottom:.16rem}
+.flotta .porti{min-height:84px}
+.zone{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.zone :is(.pila-mazzo,.mazzo-rune,.pila-pubblica){display:grid;justify-items:center;align-content:center;gap:.13rem;
+  padding:.2rem .15rem;min-width:0;border:1px solid #a48a6aa0;border-radius:5px;background:#152838;color:#f5e6ca;text-align:center;
+  font-size:.7rem;overflow-wrap:anywhere}
+.mazzo-rune .dorso-pila{background:linear-gradient(135deg,#34625b,#192a3d);border-color:#86c5a5}
+.mano-rivale{display:flex;align-items:center;justify-content:center;gap:.55rem;min-height:40px;
+  padding:.22rem .32rem;color:#ebd1b3;background:#181f30bb;border:1px solid #b89a714e;border-radius:6px;font-size:.76rem}
+.dorsi-rivali{display:flex;align-items:center;justify-content:safe center;min-width:0;overflow:auto;padding:.1rem .24rem}
+.dorsi-rivali .dorso-pila{flex:0 0 24px;height:32px;margin-inline-start:-4px;border-color:#bc9c78;
+  background:radial-gradient(ellipse,#4b405e,#1b263b);color:#e2c697;box-shadow:0 2px 6px #000b}
+.scheda-scelta{border:1px solid #e5c181;border-radius:7px;background:#1a2939;padding:.27rem;margin-bottom:.45rem}
+.scheda-scelta h3{margin:.12rem .25rem .25rem;color:#ffe4ae;font-size:.85rem}
+.scheda-scelta .illustrazione{max-height:160px}
+.scheda-scelta+.leggio{display:none}
+.bersaglio-valido{outline:2px solid #9deee3!important;outline-offset:1px;box-shadow:0 0 10px #9deee380!important}
+.bersaglio-valido:is(:hover,:focus-visible){outline-color:#ffde93!important}
+.puntamento{width:100%;height:100%;position:absolute;inset:0;overflow:visible;pointer-events:none}
+.puntamento path{fill:none;stroke:#ffe09a;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 4px #ffae5d)}
+.puntamento .punta-freccia{fill:#fff0c1;stroke-width:1}
+.puntamento-confermato path{stroke:#fff1b7;stroke-width:4}
+@media(max-width:850px){
+ .flotta-propria,.flotta-rivale{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .flotta-propria{grid-template-areas:"base base" "comando leggenda" "mazzi rune"}
+ .flotta-rivale{grid-template-areas:"rune mazzi" "leggenda comando" "base base"}
+}
+@media(max-width:490px){
+ .flotta-propria{grid-template-areas:"base base" "comando leggenda" "rune rune" "mazzi mazzi"}
+ .flotta-rivale{grid-template-areas:"mazzi mazzi" "rune rune" "leggenda comando" "base base"}
+ .scheda-scelta{max-width:290px}
+}
+
+.carta-ultima-azione{display:inline-flex;align-items:center;gap:.32rem;margin:0 .45rem .1rem 0;padding:.1rem .24rem;font-size:.73rem}
+@media(max-width:640px){.percorso-turno{grid-area:auto/1}}

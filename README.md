@@ -24,6 +24,10 @@ Il punteggio resta nella barra del tavolo. Apri **Scarti** o **Esilio** per cons
 
 Trascina con il mouse una carta evidenziata dalla mano o un’unità che può spostarsi. Le destinazioni valide si accendono. Gli incantesimi si trascinano sulla catena e i bersagli si scelgono quando richiesti. Puoi usare anche il clic. Il riquadro sotto la catena mostra l’ultimo passaggio e la cronaca conserva la sequenza completa. Il bot lascia una pausa tra le azioni per rendere leggibili giocate e risoluzioni.
 
+Le due metà della plancia hanno zone speculari. Vedi il conteggio e i dorsi della mano avversaria. Le scelte mostrano la scheda della carta coinvolta: con **Visione**, solo chi sta scegliendo vede la prima carta del proprio mazzo. I bersagli validi sono evidenziati e la freccia segue il bersaglio indicato con mouse o tastiera.
+
+In **Collezione**, usa **Possesso → Solo possedute** per mostrare le schede con almeno una copia. I profili iniziano con zero Jolly. Ogni precostruito ha due serie da sei rune: la quarta, la quinta e la sesta copia di ciascuna diventano in tutto sei Jolly comuni.
+
 ### Tutorial giocabile
 
 Da **Nuova partita**, apri **Tutorial**. Le prove usano mazzi didattici e una partita deterministica, anche quando il catalogo locale non è disponibile. Segui i bordi evidenziati e usa la mano, i comandi e i bersagli del tavolo. Puoi osservare il risultato di ogni azione prima di proseguire. **Indietro**, **Avanti** e **Salta passaggio** caricano la posizione prevista per il passaggio scelto. **Esci dal tutorial** riporta alla schermata normale.
@@ -264,8 +268,8 @@ L'illustrazione vettoriale locale è deterministica e rimane disponibile se la s
 Genera prima il catalogo integrato e installa le dipendenze con `npm ci`. Esegui da PowerShell:
 
 ```powershell
-node tools/distribuzione.mjs build 1.7.4
-node tools/distribuzione.mjs zip 1.7.4
+node tools/distribuzione.mjs build 1.7.5
+node tools/distribuzione.mjs zip 1.7.5
 ```
 
 Il comando di compilazione convalida i sei precostruiti e include il catalogo, gli atlanti locali, la playlist e il launcher. Il catalogo dei precostruiti usa atlanti originali locali con soggetti fantasy, condivisi tra alcune carte affini. Il ripiego procedurale rimane disponibile per le schede didattiche e per eventuali errori di caricamento. Il pacchetto ZIP contiene l’intera cartella. Per distribuire una nuova versione, allega lo ZIP completo alla relativa Release su GitHub.

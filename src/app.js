@@ -5,7 +5,7 @@ import { creaBot } from './bot.js';
 import { arteCarta, panorama, gestisciImmagini } from './art.js';
 import { regolamento } from './regole.js';
 import { preparaCatalogoIntegrato } from './catalogo-integrato.js';
-import { preparaEffettiVisivi, mostraEffettiVisivi, destinazioniTrascinamento, destinazioniUnita, ritmoBot, rilevaUnita, animaUnita } from './effetti.js';
+import { preparaEffettiVisivi, mostraEffettiVisivi, destinazioniTrascinamento, destinazioniUnita, ritmoBot, cartaVistaNellaScelta, centriPuntamento, disegnaPuntamento, rilevaUnita, animaUnita } from './effetti.js';
 import { iniziaTurno } from './flusso-partita.js';
 import { creaTutorial, partitaTutorial, mosseTutorial, giocaPassoTutorial } from './tutorial.js';
 
@@ -70,7 +70,7 @@ const chiaveMazzo=m=>JSON.stringify([m.nome,m.legend,m.champion,
 // Indice in mano (−1 per il campione) della carta con costo aggiuntivo di cui si sta scegliendo come pagarlo.
 let giocataInSospeso=null;
 const prospettiva=()=>rivaleAutomatico?0:giocatoreDiTurno(partita);
-const filtri={collezione:{set:'',dominio:'',tipo:'',costo:''}};
+const filtri={collezione:{set:'',dominio:'',tipo:'',costo:'',possesso:''}};
 const pagina=()=>['mazzi','collezione','profilo','negozio'].includes(location.hash.slice(1))?location.hash.slice(1):'partita';
 const op=(id,v,testo)=>'<option value="'+esc(id)+'"'+(String(id)===String(v)?' selected':'')+'>'+esc(testo)+'</option>';
 
@@ -300,8 +300,7 @@ function campoRune(g,n) {
       }).join('')+'</div></div>';
   }
   return '<section class="campo-rune" data-rune="'+n+'" aria-label="Rune · '+esc(etichettaGiocatore(n))+'">'+
-    '<div class="testa-rune"><h3>Rune</h3><span class="pila-rune" aria-label="Mazzo delle rune: '+g.rune.length+
-    ' carte"><span aria-hidden="true">◇</span> '+g.rune.length+'</span></div>'+
+    '<div class="testa-rune"><h3>Rune in gioco</h3></div>'+
     fila(true,'Pronte')+fila(false,'Esaurite')+'</section>';
 }
 function getUnita(p) {
@@ -425,7 +424,7 @@ function flotta(n) {
   const campione=carte[p.campione];
   const comandante=campione??carte[p.campioneScelto];
   return '<section data-base="'+n+'" class="flotta '+(propria?'flotta-propria':'flotta-rivale')+'" aria-label="Base · '+etichettaGiocatore(n)+'">'+
-    '<div class="flotta-titolo"><div class="medaglione"><button class="leggenda" data-carta="'+p.legend+'" data-leggenda="'+n+
+    '<div class="flotta-titolo"><div class="medaglione"><small>Leggenda</small><button class="leggenda" data-carta="'+p.legend+'" data-leggenda="'+n+
     '" aria-label="'+esc('Leggenda di '+etichettaGiocatore(n)+': '+nome(carte[p.legend])+(p.leggendaPronta===false?' · Esaurita':''))+
     '" title="'+esc(nome(carte[p.legend]))+'">'+svg(carte[p.legend])+'</button>'+
     '</div>'+
@@ -436,20 +435,26 @@ function flotta(n) {
     (p.base.length?'':'<span class="base-libera">Spazio di schieramento</span>')+
     p.artefatti.map(a=>{const k=a.uid?mossa('scegli',m=>m.bersaglio===a.uid):-1;
       return '<button class="comando'+(k>=0?' legale':'')+'" data-carta="'+a.id+'" data-uid="'+a.uid+'" '+mossaAttr(k)+'>'+miniatura(carte[a.id])+esc(carte[a.id].nome)+(a.pronto?'':' · esaurito')+(a.temporaneo?' · temporaneo':'')+'</button>';}).join('')+'</div>'+
-    '<section class="postazione-comando"><h3>Comandante</h3>'+
+    '<section class="postazione-comando"><h3>Campione · Comando</h3>'+
     (p.campione?'<button class="comando comando-campione '+(comando>=0?'legale':'')+'" data-carta="'+p.campione+'" '+(conCosto&&comando>=0?'data-giocata="-1"':mossaAttr(comando))+
     ' title="'+esc(carte[p.campione].nome)+' · Comando">'+svg(carte[p.campione])+
     '<small>'+(comando>=0?'Schiera':'Comando')+'</small><strong>'+esc(carte[p.campione].nome)+'</strong></button>':comandante?'<strong>'+esc(comandante.nome)+'</strong><small>Fuori dalla zona di comando</small>':'<small>Zona di comando libera</small>')+
     (comandante?'<p>'+esc(descrizione(comandante)||'Nessuna abilità.')+'</p>':'')+'</section>'+
     '<div class="zone" role="group" aria-label="Mazzo, scarti ed esilio"><span class="pila-mazzo" data-mazzo="'+n+
     '" aria-label="Mazzo: '+p.mazzo.length+' carte"><span class="dorso-pila" aria-hidden="true">◈</span>'+
-    '<span>Mazzo <b>'+p.mazzo.length+'</b></span></span>'+
+    '<span>Mazzo principale <b>'+p.mazzo.length+'</b></span></span>'+
+    '<span class="mazzo-rune" aria-label="Mazzo delle rune: '+p.rune.length+' carte">'+
+    '<span class="dorso-pila" aria-hidden="true">◇</span><span>Mazzo rune <b>'+p.rune.length+'</b></span></span>'+
     zonaPila('Scarti','scarti',p.scarti,n)+zonaPila('Esilio','esilio',p.esilio,n)+
-    (!propria?'<span class="conteggio-rivale">Mano '+p.mano.length+'</span>':'')+'</div>'+campoRune(p,n)+'</section>';
+    '</div>'+campoRune(p,n)+'</section>';
 }
 function tavolo() {
   const s=partita, p=prospettiva(), bot=rivaleAutomatico&&giocatoreDiTurno(s)===1, mano=s.giocatori[p].mano;
-  const risoluzione=s.catena.at(-1);
+  const risoluzione=s.catena.at(-1), scelta=s.scelta;
+  const visione=scelta?.job.a.azioni[0].tipo==='VISIONE';
+  const cartaScelta=carte[cartaVistaNellaScelta(s,p)];
+  const schedaScelta=cartaScelta?'<section class="scheda-scelta" data-fonte-scelta aria-label="Anteprima della scelta"><h3>'+
+    (visione?'Visione · In cima al tuo mazzo':'Carta o abilità in risoluzione')+'</h3>'+ispezione(cartaScelta)+'</section>':'';
   const scartoInCorso=s.scelta?.job.a.bersaglio.tipo==='CARTA_MANO'&&s.scelta.p===p;
   const guida=s.vincitore!==null?(rivaleAutomatico?(s.vincitore===0?'Hai vinto.':'Il bot ha vinto.'):nomi[s.vincitore]+' vince la partita.'):
     tutorial?.completato?'Passaggio completato. Premi Avanti per proseguire.':
@@ -512,6 +517,12 @@ function tavolo() {
       mini(carte[id],carte[id].reazione?'Reazione':undefined,Math.max(mossa('gioca',a=>a.indice===n&&a.nascosta===undefined),mossa('nascondi',a=>a.indice===n)),
         giocataInSospeso===n||undefined,conVarianti(carte[id])?n:undefined,Math.max(-3,Math.min(3,n-(mano.length-1)/2)),mano.slice(0,n).filter(carta=>carta===id).length,n)).join('')+
     (mano.length?'':'<p>La mano è vuota.</p>')+'</div></section>';
+  const quantitaRivale=s.giocatori[1-p].mano.length;
+  const manoRivale='<section class="mano-rivale" data-mano="'+(1-p)+'" aria-label="'+
+    esc('Mano di '+etichettaGiocatore(1-p)+': '+quantitaRivale+' carte coperte')+'"><strong>'+
+    esc(etichettaGiocatore(1-p))+' · '+quantitaRivale+' '+(quantitaRivale===1?'carta coperta':'carte coperte')+
+    '</strong><div class="dorsi-rivali" aria-hidden="true">'+
+    '<span class="dorso-pila">◆</span>'.repeat(quantitaRivale)+'</div></section>';
   const priorita='<section class="pannello priorita '+(s.vincitore!==null?'esito-partita':risoluzione||s.scelta?'azione-in-corso':'priorita-riposo')+'"><h2>'+(s.vincitore!==null?'Esito':s.scelta?'Bersagli':risoluzione?'Catena':'Priorità')+'</h2>'+
     '<p role="status">'+(s.priorita!==null&&s.vincitore===null?
       '<strong class="turno-priorita">Priorità · '+esc(etichettaGiocatore(giocatoreDiTurno(s)))+'</strong> ':'')+esc(guida)+'</p>'+
@@ -537,10 +548,10 @@ function tavolo() {
     (catena.length?'<small>'+catena.length+' · dall’ultima giocata alla prima</small>':'<small>Nessuna azione in attesa</small>')+'</div>'+
     (catena.length?'<ol aria-label="Ordine di risoluzione della catena">'+catena.join('')+'</ol>':'<span class="posto-catena" aria-hidden="true"></span>')+'</section>';
   return (s.vincitore!==null?priorita:'')+
-    '<div class="layout-partita"><section class="tavolo" aria-label="Tavolo di gioco">'+barra+percorso+flotta(1-p)+
+    '<div class="layout-partita"><section class="tavolo" aria-label="Tavolo di gioco">'+barra+percorso+manoRivale+flotta(1-p)+
     '<section class="arena" aria-labelledby="titolo-campi"><h2 id="titolo-campi" class="titolo-arena solo-lettori">Campi di battaglia</h2><div class="isole">'+s.isole.map(isola).join('')+'</div>'+
     '</section>'+flotta(p)+(s.vincitore===null?'<div class="comandi-tavolo">'+zonaCatena+priorita+momentoPartita()+'</div>':'')+manoVisibile+'</section>'+
-    '<aside class="lato lato-partita" aria-label="Ispezione e cronaca"><div class="leggio"><div id="ispezione" tabindex="0" aria-label="Anteprima della carta" title="Con una carta a fuoco, premi I per aprire la scheda">'+anteprima()+'</div></div><details class="pannello cronaca"><summary>Cronaca</summary><ol>'+
+    '<aside class="lato lato-partita" aria-label="Ispezione e cronaca">'+schedaScelta+'<div class="leggio"><div id="ispezione" tabindex="0" aria-label="Anteprima della carta" title="Con una carta a fuoco, premi I per aprire la scheda">'+anteprima()+'</div></div><details class="pannello cronaca"><summary>Cronaca</summary><ol>'+
     s.log.slice(-45).reverse().map(e=>'<li class="'+e.tipo+'">'+esc(e.m)+'</li>').join('')+'</ol></details></aside></div>';
 }
 // Pulsanti per giocare la carta scelta pagando o no il costo aggiuntivo.
@@ -576,22 +587,25 @@ function filtriUI(vista) {
   const costi=[...new Set(Object.values(carte).map(c=>c.costoEnergia))].sort((a,b)=>a-b);
   return '<div class="filtri">'+[
     ['set','Espansione',Object.entries(set)],['dominio','Dominio',Object.entries(nomiDomini)],
-    ['tipo','Tipo',Object.entries(tipi)],['costo','Costo energia',costi.map(n=>[n,n])]
+    ['tipo','Tipo',Object.entries(tipi)],['costo','Costo energia',costi.map(n=>[n,n])],
+    ['possesso','Possesso',[['solo','Solo possedute']]]
   ].map(([k,label,options])=>'<label>'+label+'<select data-filtro="'+k+'">'+op('',f[k],'Tutti')+
     options.map(([v,t])=>op(v,f[k],t)).join('')+'</select></label>').join('')+'</div>';
 }
 function collezione() {
   if(!catalogo)return '<section class="pagina"><h1>Collezione</h1><p>Catalogo integrato non disponibile.</p></section>';
-  const lista=filtra('collezione',Object.values(carte));
+
   const posseduti=offerte().filter(o=>profilo?.mazzi.includes(o.id));
   const inventario=profilo?.collezione??collezioneVuota();
+  const lista=filtra('collezione',Object.values(carte)).filter(c=>
+    !filtri.collezione.possesso||copiePossedute(inventario,c.id)>0);
   const tetto=economia.copieMassime;
   return '<section class="pagina"><h1>Collezione</h1>'+
     '<p><strong>I tuoi precostruiti</strong> · '+(posseduti.map(o=>esc(o.mazzo.nome)).join(', ')||'Nessuno')+'</p>'+
     '<dl class="statistiche-profilo jolly-collezione" aria-label="Jolly disponibili">'+Object.entries(nomiRarita).map(([id,nome])=>
       '<div><dt>Jolly '+esc(nome)+'</dt><dd>'+inventario.jolly[id]+'</dd></div>').join('')+'</dl>'+
     (messaggioCollezione?'<p role="status">'+esc(messaggioCollezione)+'</p>':'')+filtriUI('collezione')+
-    '<p>'+lista.length+' carte · Un Jolly della stessa rarità forgia una copia.</p><div class="griglia-carte">'+lista.map(c=>{
+    '<p>'+lista.length+' carte · Ogni copia oltre il limite di '+tetto+', comprese le rune, diventa un Jolly della stessa rarità.</p><div class="griglia-carte">'+lista.map(c=>{
       const copie=copiePossedute(inventario,c.id), rarita=raritaDi(c);
       const esaurita=copie>=tetto, puoForgiare=!esaurita&&inventario.jolly[rarita]>0;
       return '<div class="scheda-collezione">'+ispezione(c)+'<div class="azioni-collezione">'+
@@ -653,6 +667,8 @@ function render() {
   if(tutorial&&!tutorial.completato){
     for(const zona of app.querySelectorAll(tutorial.passo.zona))zona.classList.add('zona-tutorial');
   }
+  disegnaPuntamento(null);
+  if(vista==='partita'&&!ingressoAttivo)attivaBersagli();
   app.classList.toggle('partita-aperta',vista==='partita'&&!!partita&&!ingressoAttivo);
   if(chiave)app.querySelector('[data-filtro="'+chiave+'"]')?.focus();
   programmaBot();
@@ -668,11 +684,13 @@ function programmaBot(){
 }
 function momentoPartita(){
   if(!ultimoPassaggio)return '';
-  const {titolo,eventi}=ultimoPassaggio;
-  return '<section class="momento-partita" aria-label="Ultimo passaggio"><strong>'+esc(titolo)+
+  const {titolo,eventi,id}=ultimoPassaggio;
+  return '<section class="momento-partita" aria-label="Ultimo passaggio">'+
+    (id&&carte[id]?'<button type="button" class="carta-ultima-azione" data-carta="'+id+'">'+miniatura(carte[id])+esc(carte[id].nome)+'</button>':'')+
+    '<strong>'+esc(titolo)+
     '</strong>'+(eventi.length?'<ul>'+eventi.map(e=>'<li>'+esc(e.m)+'</li>').join('')+'</ul>':'')+'</section>';
 }
-function mostraEsito(r,azione){
+function mostraEsito(r,azione,puntamento){
   const suoni=suoniDellaMossa(partita,r,azione,carte);
   const unitaPrima=rilevaUnita(app);
   const effetti=preparaEffettiVisivi(app,r.effettiVisivi);
@@ -699,7 +717,8 @@ function mostraEsito(r,azione){
       r.stato.turno!==partita.turno?'Turno '+r.stato.turno+' · '+etichettaGiocatore(r.stato.attivo):
       r.stato.fase!==partita.fase?attore+' · '+fasi[r.stato.fase]:
       attore+' · '+({gioca:'gioca una carta',salpa:'muove un’unità',attiva:'attiva un’abilità',scegli:'sceglie',nascondi:'nasconde una carta'}[azione?.tipo]??'azione risolta');
-    ultimoPassaggio={titolo,eventi:(r.eventi??[]).slice(-3)};
+    const cima=r.stato.catena.at(-1), nuovaVoce=cima&&r.stato.catena.length>partita.catena.length;
+    ultimoPassaggio={titolo,eventi:(r.eventi??[]).slice(-3),id:nuovaVoce?cima.id:undefined};
   }
   partita=r.stato;errorePartita=r.errore??'';
   selezionata=null;giocataInSospeso=null;zoneGiocata=undefined;
@@ -708,6 +727,13 @@ function mostraEsito(r,azione){
   if(nuovoScontro)app.querySelector('.campo-in-scontro')?.classList.add('apertura-scontro');
   animaUnita(app,unitaPrima);
   mostraEffettiVisivi(app,effetti);
+  if(puntamento&&!r.errore)disegnaPuntamento(puntamento,true);
+  else if(!r.errore){
+    const voce=partita.catena.at(-1), uid=voce?.bersaglioDichiarato;
+    const arrivo=uid?[...app.querySelectorAll('[data-uid]')].find(e=>e.dataset.uid===uid):null;
+    const traccia=centriPuntamento(app.querySelector('.zona-catena .prossima'),arrivo);
+    if(traccia)disegnaPuntamento(traccia,true);
+  }
 }
 function esegui(a,p) {
   if(tutorial){
@@ -718,7 +744,8 @@ function esegui(a,p) {
     if(tutorial.completato)app.querySelector('[data-comando="tutorial-avanti"]')?.focus();
     return;
   }
-  mostraEsito(applicaAzione(partita,a,p),a);
+  const puntamento=coordinateBersaglio(a);
+  mostraEsito(applicaAzione(partita,a,p),a,puntamento);
 }
 function iniziaTurnoUmano(){
   if(tutorial){esegui(azioni.find(a=>a.tipo==='avanza'),0);return;}
@@ -726,11 +753,45 @@ function iniziaTurnoUmano(){
   if(partita.fase!=='ripristino'||mossa('avanza')<0)return;
   mostraEsito(iniziaTurno(partita,p,{applicaAzione,mosseLegali,giocatoreDiTurno}));
 }
+function coordinateBersaglio(a,destinazione){
+  if(a?.tipo!=='scegli'||a.bersaglio===undefined||!partita?.scelta)return null;
+  const job=partita.scelta.job, uid=job.f.uid;
+  const fonte=(uid&&[...app.querySelectorAll('.unita[data-uid],.comando[data-uid]')].find(e=>e.dataset.uid===uid))||
+    (job.f.campo!==undefined&&app.querySelector('[data-campo="'+job.f.campo+'"]'))||
+    app.querySelector('[data-fonte-scelta] .ispezione')||app.querySelector('.zona-catena .prossima')||
+    app.querySelector('.azione-in-corso');
+  const indice=azioni.indexOf(a);
+  const obiettivo=destinazione??(indice>=0?app.querySelector('[data-mossa="'+indice+'"]'):null)??
+    [...app.querySelectorAll('.unita[data-uid],.comando[data-uid]')].find(e=>e.dataset.uid===a.bersaglio);
+  return centriPuntamento(fonte,obiettivo);
+}
+function attivaBersagli(){
+  if(!partita?.scelta)return;
+  for(const b of app.querySelectorAll('[data-mossa]')){
+    const a=azioni[Number(b.dataset.mossa)];
+    if(a?.tipo==='scegli'&&a.bersaglio!==undefined)b.classList.add('bersaglio-valido');
+  }
+}
+function anteprimaBersaglio(e){
+  const b=e.target.closest('.bersaglio-valido');
+  const scelta=partita?.scelta;
+  const scheda=app.querySelector('.scheda-scelta .ispezione');
+  const c=b&&carte[b.dataset.carta];
+  if(scheda&&c&&scelta?.p===prospettiva()&&scelta.job.a.azioni[0].tipo!=='VISIONE')
+    scheda.outerHTML=ispezione(c,{uid:b.dataset.uid});
+  if(b)disegnaPuntamento(coordinateBersaglio(azioni[Number(b.dataset.mossa)],b));
+}
+app.addEventListener('pointerout',e=>{
+  if(e.target.closest('.bersaglio-valido')!==e.relatedTarget?.closest?.('.bersaglio-valido'))disegnaPuntamento(null);
+});
+app.addEventListener('focusout',()=>disegnaPuntamento(null));
 app.addEventListener('pointerover',e=>{
+  anteprimaBersaglio(e);
   const c=e.target.closest('[data-carta]');
   if(c)aggiornaIspezione(c);
 });
 app.addEventListener('focusin',e=>{
+  anteprimaBersaglio(e);
   const c=e.target.closest('[data-carta]');
   if(c)aggiornaIspezione(c);
 });
@@ -926,6 +987,7 @@ app.addEventListener('input',e=>{
 });
 function pulisciTrascinamento(){
   trascinamento?.fantasma?.remove();
+  if(trascinamento)disegnaPuntamento(null);
   app.querySelector('.origine-trascinata')?.classList.remove('origine-trascinata');
   for(const zona of app.querySelectorAll('.rilascio-valido,.rilascio-attivo')){
     zona.classList.remove('rilascio-valido','rilascio-attivo');
@@ -996,7 +1058,10 @@ window.addEventListener('pointermove',e=>{
   trascinamento.fantasma.style.left=Math.min(e.clientX+12,innerWidth-160)+'px';
   trascinamento.fantasma.style.top=Math.max(2,Math.min(e.clientY+12,innerHeight-135))+'px';
   app.querySelector('.rilascio-attivo')?.classList.remove('rilascio-attivo');
-  zonaSottoPuntatore(e)?.classList.add('rilascio-attivo');
+  const zona=zonaSottoPuntatore(e);
+  zona?.classList.add('rilascio-attivo');
+  if(trascinamento.indice===undefined)
+    disegnaPuntamento(coordinateBersaglio(trascinamento.destinazioni.get(zona?.dataset.rilascio)?.[0],zona));
 });
 app.addEventListener('dragstart',e=>{
   if(e.target.closest('[data-trascina],[data-trascina-effetto],[data-unita]'))e.preventDefault();
