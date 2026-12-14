@@ -147,6 +147,12 @@ async function avvia(){
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
       await attendi('.tabellone-punti');
+      if(!document.querySelector('.barra-partita .avanza-turno')||
+        document.querySelectorAll('.arena [data-campo]').length!==3||
+        document.querySelectorAll('.flotta .postazione-comando').length!==2||
+        document.querySelectorAll('.flotta .mazzo-rune').length!==2||
+        !document.querySelector('.layout-partita > .lato-partita #ispezione'))
+        throw Error('La plancia non espone tutte le zone o i comandi permanenti.');
       const manoRivale=await attendi('.mano-rivale');
       if(manoRivale.querySelectorAll('.dorso-pila').length!==5||manoRivale.querySelector('[data-carta],img'))
         throw Error('La mano coperta non rispetta la riservatezza.');
