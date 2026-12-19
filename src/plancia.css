@@ -1,0 +1,154 @@
+/* Superficie unica. Le zone sono ancorate alla scena come oggetti sul tavolo. */
+body.partita-in-corso{background:#121719}
+.partita-in-corso .testata{display:none}
+#app.partita-aperta{max-width:none;padding:0;--altezza-testata:0px}
+.scena-partita{display:block;position:relative;max-width:none}
+.scena-partita .tavolo{
+  --oro-scena:#c6a274;
+  min-height:100dvh;display:flex;flex-direction:column;position:relative;isolation:isolate;
+  padding:clamp(13px,1.3vw,26px) clamp(18px,3vw,64px) 0;gap:0;border:0;border-radius:0;
+  background:radial-gradient(ellipse at 50% 40%,#8d644526,transparent 58%),
+    linear-gradient(90deg,#2c1c15e0,#50382795 22%,#392d22aa 65%,#211814e6),
+    url('/src/grafica/arena-ardesia.jpg') center/cover;
+  box-shadow:inset 0 0 100px #070d128e;
+}
+.cornice-scena{position:absolute;inset:8px;z-index:-1;pointer-events:none;border:4px double #b28c5e;
+  border-radius:clamp(16px,3vw,48px);box-shadow:inset 0 0 0 4px #251c17,inset 0 0 0 6px #826344,0 0 0 4px #261d17}
+.cornice-scena::before,.cornice-scena::after{content:"";position:absolute;top:48%;width:clamp(30px,5vw,86px);
+  aspect-ratio:1;rotate:45deg;border:4px double #d7ad71;border-radius:18%;background:
+    radial-gradient(ellipse at 42% 34%,#b4e9fa,#4f8bad 21%,#1d3d53 33%,#423422 37%,#121d24 58%,#412f1e 74%);
+  box-shadow:0 0 0 3px #241b14,0 6px 15px #10141b9e}
+.cornice-scena::before{left:-1.6%}.cornice-scena::after{right:-1.6%}
+.testa-scena,.piede-scena{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,4fr) minmax(120px,1fr);align-items:center;gap:.45rem;z-index:2}
+.testa-scena{position:relative;min-height:44px}
+.obiettivo-scena{justify-self:center;align-self:start;z-index:2;padding:.22rem .65rem;background:#19262c;border:1px solid #ba956555;
+  color:#f6e1ba;border-radius:0 0 11px 11px;font-size:.73rem;box-shadow:0 3px 8px #08161a55}
+.ritratto-scena{display:flex;align-items:center;gap:.4rem;min-width:0;color:#fae3ba;font-size:.76rem}
+.ritratto-scena strong{display:block;overflow-wrap:anywhere;line-height:1.04}
+.volto-scena{display:block;flex:0 0 clamp(38px,4.7vw,68px);aspect-ratio:1;overflow:hidden;border:2px solid #cba873;
+  border-radius:100%;box-shadow:0 3px 12px #080f15cc;background:#1a2934}
+.ritratto-attivo .volto-scena{box-shadow:0 0 13px #a5d9f466,0 3px 10px #080f15cc}
+.pv-scena{display:inline-block;font:700 1rem Georgia,serif;color:#fff4d8}
+.pv-scena small{font:650 .61rem system-ui;color:#e3cda9}
+.ritratto-scena .risorse{gap:.14rem;margin:0}
+.ritratto-scena .risorse .gettone{font-size:.63rem;padding:.04rem .18rem}
+.strumenti-scena{justify-self:end;align-self:start;display:flex;gap:.24rem}
+.icona-scena{inline-size:31px;block-size:30px;padding:0;border:1px solid #aa8b65;border-radius:50%;
+  color:#ffe9bf;background:linear-gradient(#273b44,#17252d);font:700 1rem Georgia,serif}
+.scena-partita .mano-rivale{min-height:0;margin:-.35rem 0 .11rem;padding:0}
+.scena-partita .mano-rivale strong{display:none}
+.scena-partita .dorsi-rivali{align-items:flex-start;padding:0 .7rem .4rem}
+.scena-partita .dorso-pila{
+  position:relative;display:grid;place-items:center;
+  border:1px solid #cca978;border-radius:6px;color:#ffdd9c;
+  background:radial-gradient(ellipse at 50% 47%,#394f61 0 14%,#b6975d 15% 17%,#1b2b37 19% 34%,#7d6446 35% 36%,#1a2835 39%);
+  box-shadow:inset 0 0 0 3px #2c3940,0 3px 9px #111922b9;
+}
+.scena-partita .dorsi-rivali .dorso-pila{flex-basis:clamp(32px,4.5vw,58px);height:clamp(40px,6vw,72px);margin-left:-7px;
+  transform-origin:50% 0;transform:translateY(calc(abs(var(--dorso-angolo,0))*2px)) rotate(calc(var(--dorso-angolo,0)*-4deg))}
+.scena-partita .flotta{
+  width:min(100%,1080px);align-self:center;display:grid;align-items:center;padding:0;gap:.2rem .52rem;
+  grid-template-columns:clamp(114px,16vw,248px) minmax(0,1fr) clamp(132px,16vw,220px);background:none;border:0
+}
+.scena-partita .flotta-rivale{grid-template-areas:"comando rune mazzi" "comando base mazzi"}
+.scena-partita .flotta-propria{grid-template-areas:"comando base mazzi" "comando rune mazzi"}
+.carte-comando{grid-area:comando;display:flex;justify-content:center;align-items:center;gap:.4rem;min-width:0}
+.scena-partita .carta-laterale,.scena-partita .carta-laterale.leggenda{
+  position:relative;display:block;flex:0 1 clamp(48px,7vw,100px);min-width:0;width:clamp(48px,7vw,100px);aspect-ratio:.72;
+  overflow:hidden;padding:0;border:2px ridge #e5bf84;border-radius:7px;box-shadow:0 5px 12px #0e141bde;background:#182a36
+}
+.carta-laterale .visuale-carta,.scena-partita .carta-laterale.leggenda .visuale-carta{position:absolute;inset:0;border-radius:0;height:100%}
+.carta-laterale strong{position:absolute;inset:auto 0 0;padding:.24rem .12rem;background:linear-gradient(transparent,#081520 54%);
+  font:700 clamp(.56rem,.9vw,.76rem)/1.07 Georgia,serif;color:#fff1d2;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
+.carta-laterale:hover,.carta-laterale:focus-visible{filter:brightness(1.17);z-index:2}
+.carta-laterale.comando-vuoto{opacity:.42}
+.scena-partita .porti{position:relative;min-height:clamp(48px,8vh,82px);padding:.13rem .38rem;background:
+  radial-gradient(ellipse at center,#a98e6d51,#382b218c 82%);border:0;border-radius:45% 45% 16% 16%;
+  box-shadow:inset 0 -2px #b690655b,inset 0 8px 26px #251c154e}
+.scena-partita .campo-rune{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:31px;
+  border:0;background:none;box-shadow:none;padding:.07rem}
+.scena-partita .runa-sul-tavolo{flex:0 0 clamp(21px,2.4vw,36px);width:clamp(21px,2.4vw,36px);height:clamp(21px,2.4vw,36px);
+  clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);border:0;border-radius:0;overflow:hidden;
+  color:#e7f6ff;background:radial-gradient(ellipse,var(--dominio,#55c9ef) 14%,#283e51 51%,#bf9e6d 54% 60%,#344b58 63%);
+  text-shadow:0 0 8px #cdf3ff;font-size:.9rem}
+.scena-partita .gemma-spenta{filter:saturate(.35) brightness(.53)}
+.scena-partita .gemma-accesa{filter:drop-shadow(0 0 4px #36cfff)}
+.scena-partita .zone{display:flex;align-items:center;justify-content:center;gap:.3rem;flex-wrap:wrap}
+.scena-partita .zone .pila-scena{position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 clamp(26px,3.2vw,45px);
+  width:clamp(26px,3.2vw,45px);aspect-ratio:.75;height:auto;padding:0;min-width:0;border-radius:5px;border:0;background:none;
+  box-shadow:2px 2px 0 #c4a172,4px 4px 0 #243138,5px 5px 0 #977752}
+.scena-partita .zone .pila-scena :is(.dorso-pila,.visuale-carta){width:100%;height:100%;border-radius:5px;border:1px solid #b7966d}
+.scena-partita .zone .pila-scena b{position:absolute;z-index:2;right:-4px;top:-6px;padding:.05rem .23rem;border-radius:9px;
+  color:#ffe4ab;background:#172731;border:1px solid #b99869;font-size:.65rem}
+.scena-partita .zone .pila-vuota{box-shadow:none;opacity:.62}
+.scena-partita .arena{z-index:1;margin:.38rem clamp(4px,4vw,72px);flex:1;display:grid;align-items:stretch}
+.scena-partita .isole{height:100%;gap:clamp(.24rem,.8vw,.74rem);min-width:0}
+.scena-partita .isola{min-height:clamp(164px,31vh,345px);
+  grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;box-shadow:0 5px 13px #0f141cac;
+  border:4px double var(--controllo,#d1a878);border-radius:15px}
+.scena-partita .isola-arte{inset:0;border-radius:10px}
+.scena-partita .isola .fila-unita{min-height:63px;background:none;border-color:#fff1ca30}
+.scena-partita .isola .unita{width:clamp(51px,6.1vw,101px)}
+.scena-partita .isola-titolo{margin:0 auto;width:min(88%,250px);background:#24221fe8;border:1px solid #c3a177;border-radius:7px 7px 0 0}
+.scena-partita .isola-titolo h3{font-size:clamp(.68rem,1.16vw,1.02rem)}
+.scena-partita .stato-campo{display:none}
+.scena-partita .comandi-tavolo{position:absolute;left:2.4%;top:46%;width:clamp(135px,17vw,235px);z-index:3;display:block;
+  pointer-events:none}
+.scena-partita .comandi-tavolo :is(button,input,select){pointer-events:auto}
+.scena-partita .zona-catena,.scena-partita .priorita{border:0;background:none;box-shadow:none;padding:.14rem}
+.scena-partita .zona-catena>ol{border-radius:8px;margin:0 0 .2rem;background:#142533f2;border:1px solid #c4a078;padding:.27rem .27rem .27rem 1.1rem}
+.scena-partita .zona-catena:empty{position:absolute;left:0;top:24px;width:clamp(48px,7vw,120px);min-height:44px}
+.scena-partita .zona-catena:empty.rilascio-valido::after{content:"Gioca qui";position:absolute;inset:0;display:grid;place-items:center;font-size:.75rem}
+.scena-partita .priorita>h2{display:none}
+.scena-partita .priorita>p:not(.solo-lettori){background:#15232eea;padding:.25rem .4rem;border-radius:6px;color:#fff0d4}
+.scena-partita .priorita>p:empty{display:none}
+.scena-partita .priorita button{margin:.12rem;padding:.24rem .35rem;font-size:.72rem}
+.piede-scena{flex:0 0 auto;align-items:end;min-height:105px;margin-top:auto;padding-bottom:.22rem}
+.piede-scena .ritratto-scena,.azione-scena{padding-bottom:.65rem}
+.azione-scena{justify-self:end}
+.azione-scena .avanza-turno{max-width:100%;padding:.48rem .6rem;color:#32200e;background:linear-gradient(#ffe0a0,#c78f49);
+  border:2px ridge #f8d394;border-radius:7px;box-shadow:0 3px 9px #160f0cce;font:700 clamp(.68rem,1vw,.94rem) Georgia,serif}
+.scena-partita .carte-mano{padding-top:1.38rem;padding-bottom:.24rem;background:none}
+.scena-partita .carta-mano{flex-basis:clamp(82px,8.5vw,128px)}
+.scena-partita .lato-partita{position:absolute;z-index:4;right:clamp(9px,1.15vw,24px);top:clamp(122px,22vh,275px);
+  width:clamp(140px,16vw,235px);pointer-events:none}
+.scena-partita .lato-partita>*{pointer-events:auto}
+.scena-partita .leggio[hidden]{display:none}
+.scena-partita .leggio,.scena-partita .scheda-scelta{position:relative;max-height:62vh;overflow:auto;background:#182934}
+.chiudi-ispezione{position:absolute;right:4px;top:4px;z-index:2}
+.scena-partita .cronaca{margin-top:.25rem;background:#182934e8;border:1px solid #ac8b61;border-radius:7px;padding:.22rem .4rem}
+.scena-partita .cronaca ol{max-height:26vh;overflow:auto}
+@media(max-width:759px){
+  .scena-partita .tavolo{padding-inline:.55rem}
+  .cornice-scena::before,.cornice-scena::after{display:none}
+  .scena-partita .arena{margin-inline:0}
+  .scena-partita .flotta{grid-template-columns:minmax(60px,1fr) minmax(0,2fr) minmax(54px,1fr)}
+  .scena-partita .carta-laterale,.scena-partita .carta-laterale.leggenda{width:42px}
+  .scena-partita .lato-partita{width:min(35%,180px);right:6px}
+  .scena-partita .lato-partita .leggio{display:none}
+  .scena-partita .lato-partita .cronaca{width:max-content;margin-left:auto}
+  .piede-scena{grid-template-columns:minmax(0,1fr) auto}
+  .piede-scena .mano{grid-column:1/-1;grid-row:1}
+}
+
+
+.scena-partita{overflow-x:clip}
+.scena-partita .zona-catena.rilascio-valido{pointer-events:auto}
+
+
+.scena-partita .zone .pila-scena :is(.dorso-pila,.visuale-carta){position:absolute;inset:0}
+.scena-partita .dorsi-rivali,.scena-partita .carte-mano{scrollbar-width:none;overflow-y:hidden}
+.scena-partita .dorsi-rivali{padding-top:.28rem}
+.scena-partita .dorsi-rivali .dorso-pila{height:clamp(34px,4.2vw,60px)}
+.scena-partita .runa-sul-tavolo{isolation:isolate;background:linear-gradient(140deg,#e9d39c,#587680 44%,#dbb87e 72%,#273940)}
+.scena-partita .runa-sul-tavolo::before{content:"";position:absolute;inset:2px;z-index:-1;
+  clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);
+  background:radial-gradient(ellipse at 42% 42%,var(--dominio,#55c9ef),#182e3f 75%)}
+.scena-partita .runa-sul-tavolo .segno-runa{background:none;border:0}
+
+
+.scena-partita .fonte-effetto{display:inline-flex;align-items:center;text-align:left;gap:.28rem;margin:.11rem;
+  padding:.15rem .28rem;border:1px solid #c8a576;border-radius:6px;background:#1a2e3bf4;color:#fff0d2;font-size:.73rem}
+.scena-partita .lato-partita{top:clamp(170px,29vh,330px)}
+.scena-partita .cronaca:not([open]){width:max-content;margin-left:auto}
+.scena-partita .zona-catena:empty:not(.rilascio-valido){visibility:hidden}

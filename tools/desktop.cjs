@@ -105,7 +105,7 @@ async function avvia(){
         const nome=await finestra.webContents.executeJavaScript('document.body.dataset.scatto');
         if(!/^[a-z0-9-]+$/.test(nome??'')||nome==='in-corso')return;
         await finestra.webContents.executeJavaScript('document.body.dataset.scatto="in-corso"');
-        if(nome==='02-mano'){
+        if(nome==='12-mano'){
           const punto=await finestra.webContents.executeJavaScript(`(()=>{
             const carta=document.querySelector('.carta-mano:nth-child(3)');
             const r=carta.getBoundingClientRect();
@@ -182,10 +182,10 @@ async function avvia(){
       const nuova=await attendi('#avvia');
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
-      await attendi('.tabellone-punti');
-      if(!document.querySelector('.barra-partita .avanza-turno')||
+      await attendi('.pv-scena');
+      if(!document.querySelector('.azione-scena .avanza-turno')||
         document.querySelectorAll('.arena [data-campo]').length!==3||
-        document.querySelectorAll('.flotta .postazione-comando').length!==2||
+        document.querySelectorAll('.flotta .carte-comando').length!==2||
         document.querySelectorAll('.flotta .mazzo-rune').length!==2||
         !document.querySelector('.layout-partita > .lato-partita #ispezione'))
         throw Error('La plancia non espone tutte le zone o i comandi permanenti.');
@@ -198,10 +198,12 @@ async function avvia(){
       if(document.querySelector('header nav').getBoundingClientRect().width||
         document.querySelector('.posto-vuoto,.base-libera'))throw Error('La plancia mostra elementi estranei alla partita.');
       await new Promise(r=>setTimeout(r,500));
-      await fotografa('01-plancia');
+      await fotografa('11-scena');
+      const dorso=document.querySelector('.flotta .pila-mazzo .dorso-pila').getBoundingClientRect();
+      if(dorso.height<24||dorso.height<=dorso.width)throw Error('Il dorso del mazzo non ha proporzioni da carta.');
       if(${Boolean(cartellaScatti)}){
         document.querySelector('.carte-mano').scrollIntoView({block:'end'});
-        await fotografa('02-mano');
+        await fotografa('12-mano');
       }
       (await attendi('.flotta-propria [data-pila="scarti"]')).click();
       const pila=await attendi('#dialogo-pile[open]');
@@ -223,7 +225,7 @@ async function avvia(){
       zona.scrollIntoView({block:'center'});
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const z=zona.getBoundingClientRect(), x=z.left+z.width/2;
-      const alto=Math.max(z.top,document.querySelector('.barra-partita').getBoundingClientRect().bottom+2);
+      const alto=Math.max(z.top,2);
       const basso=Math.min(innerHeight,z.bottom);
       const y=(alto+basso)/2;
       punta(window,'pointermove',x,y,1);
@@ -241,17 +243,19 @@ async function avvia(){
         for(let passo=0;passo<17&&document.querySelector('#titolo-tutorial').textContent!=='Scegli il bersaglio';passo++)
           (await attendi('[data-comando="tutorial-avanti"]')).click();
         await new Promise(r=>setTimeout(r,400));
+        const fonte=await attendi('.fonte-effetto');
+        if(fonte.dataset.carta!=='saetta')throw Error('La freccia parte da una fonte diversa dall’effetto in risoluzione.');
         const bersaglio=await attendi('.bersaglio-valido');
         bersaglio.scrollIntoView({block:'center'});
         bersaglio.focus({preventScroll:true});
         bersaglio.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
         await attendi('.puntamento-anteprima .anello-puntamento');
         await new Promise(r=>setTimeout(r,240));
-        await fotografa('03-puntamento');
+        await fotografa('13-puntamento');
         bersaglio.click();
         await attendi('.dissolvenza-unita');
         await new Promise(r=>setTimeout(r,140));
-        await fotografa('04-risoluzione');
+        await fotografa('14-risoluzione');
       }
       return true;
     })()`);
