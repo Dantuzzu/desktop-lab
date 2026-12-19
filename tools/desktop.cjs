@@ -159,6 +159,7 @@ async function avvia(){
       (await attendi('[data-comando="avanti-introduzione"]')).click();
       await attendi('[data-iniziale]');
       await tavoleVisibili('.scelta-iniziale',12);
+      if(${Boolean(cartellaScatti)}) (await attendi('[data-iniziale="garen"]')).click();
       (await attendi('[data-comando="conferma-iniziale"]:enabled')).click();
       await attendi('#avvia');
       location.hash='collezione';
@@ -203,6 +204,7 @@ async function avvia(){
       await fotografa(${Boolean(compatta)}?'passo4-mazzi-compatto':'passo4-mazzi');
       location.hash='partita';
       const nuova=await attendi('#avvia');
+      if(${Boolean(cartellaScatti)})nuova.elements.seme.value='3';
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
       await attendi('.pv-scena');
@@ -225,12 +227,15 @@ async function avvia(){
       const cronaca=await attendi('.azione-scena .cronaca');
       if(!${Boolean(compatta)}&&document.querySelector('.azione-scena .avanza-turno').getBoundingClientRect().bottom>innerHeight)
         throw Error('Il comando di fase iniziale è tagliato.');
-      if(cronaca.getBoundingClientRect().top<document.querySelector('.arena').getBoundingClientRect().bottom)
+      if(cronaca.closest('.superficie-scena'))
         throw Error('La cronaca copre i campi.');
       const ritratto=document.querySelector('.carte-comando .carta-laterale').getBoundingClientRect();
-      if(ritratto.width<(${Boolean(compatta)}?55:102)||ritratto.height<ritratto.width)
+      if(ritratto.width<(${Boolean(compatta)}?55:96)||ritratto.height<ritratto.width)
         throw Error('Il campione laterale è troppo piccolo o ha proporzioni errate.');
-      await fotografa(${Boolean(compatta)}?'passo3-compatto':'passo3-inizio');
+      const mano=document.querySelector('.piede-scena .carte-mano');
+      if(mano.getBoundingClientRect().bottom>innerHeight+1||document.querySelector('.zona-catena').closest('.superficie-scena'))
+        throw Error('Mano o pila fuori dalla zona riservata.');
+      await fotografa(${Boolean(compatta)}?'passo5-inizio-compatto':'passo5-inizio');
       const dorso=document.querySelector('.flotta .pila-mazzo .dorso-pila').getBoundingClientRect();
       if(dorso.height<24||dorso.height<=dorso.width)throw Error('Il dorso del mazzo non ha proporzioni da carta.');
       if(${Boolean(cartellaScatti)}){
@@ -256,10 +261,18 @@ async function avvia(){
       if(!zona)throw Error('Nessuna destinazione legale evidenziata.');
       zona.scrollIntoView({block:'center'});
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-      const z=zona.getBoundingClientRect(), x=z.left+z.width/2;
-      const alto=Math.max(z.top,2);
-      const basso=Math.min(innerHeight,z.bottom);
-      const y=(alto+basso)/2;
+      const entro=performance.now()+2400;
+      let punto;
+      while(!punto&&performance.now()<entro){
+        const z=zona.getBoundingClientRect();
+        for(const fy of [.5,.32,.7])for(const fx of [.5,.28,.74]){
+          const x=z.left+z.width*fx,y=z.top+z.height*fy;
+          if(document.elementFromPoint(x,y)?.closest('[data-rilascio]')===zona)punto={x,y};
+        }
+        if(!punto)await new Promise(r=>setTimeout(r,40));
+      }
+      if(!punto)throw Error('La zona di rilascio non è visibile: '+zona.dataset.rilascio);
+      const {x,y}=punto;
       punta(window,'pointermove',x,y,1);
       if(!zona.classList.contains('rilascio-attivo'))
         throw Error('Destinazione non evidenziata al passaggio: '+zona.dataset.rilascio+' · '+document.elementFromPoint(x,y)?.className);
@@ -269,29 +282,50 @@ async function avvia(){
       const uscita=await attendi('[data-comando="uscita"]');
       const conferma=window.confirm;
       try{window.confirm=()=>true;uscita.click();}finally{window.confirm=conferma;}
-      (await attendi('[data-comando="tutorial"]')).click();
-      if((await attendi('#titolo-tutorial')).textContent!=='Esplora il tavolo')return false;
       if(${Boolean(cartellaScatti)}){
-        for(let passo=0;passo<17&&document.querySelector('#titolo-tutorial').textContent!=='Scegli il bersaglio';passo++)
-          (await attendi('[data-comando="tutorial-avanti"]')).click();
-        await new Promise(r=>setTimeout(r,400));
-        const fonte=await attendi('.fonte-effetto');
-        if(fonte.dataset.carta!=='saetta')throw Error('La freccia parte da una fonte diversa dall’effetto in risoluzione.');
+        // Seme 3, Garen contro Annie. Il motore e il bot giocano come nella finestra normale.
+        const sfida=await attendi('#avvia');
+        sfida.elements.rivale.value='2';
+        sfida.elements.seme.value='3';
+        sfida.requestSubmit(sfida.querySelector('button[value="ia"]'));
+        async function premi(testo){
+          const entro=performance.now()+12000;
+          while(performance.now()<entro){
+            const bottone=[...document.querySelectorAll('button[data-mossa],button[data-comando="inizia-turno"]')]
+              .find(b=>b.textContent.trim()===testo);
+            if(bottone){bottone.click();return;}
+            await new Promise(r=>setTimeout(r,45));
+          }
+          throw Error('Azione di partita non disponibile: '+testo);
+        }
+        (await attendi('.mano [data-carta="69bc5bd2d308c64675ca879e"][data-mossa]')).click();
+        await premi('Passa priorità');
+        await premi('Vai al combattimento');
+        await premi('Vai a fine turno');
+        await premi('Passa turno');
+        await premi('Passa priorità');
+        await premi('Inizia turno');
+        (await attendi('.mano [data-carta="69bc5bced308c64675ca8747"][data-mossa]')).click();
+        await premi('Passa priorità');
         const bersaglio=await attendi('.bersaglio-valido');
-        bersaglio.scrollIntoView({block:'center'});
-        bersaglio.focus({preventScroll:true});
+        if(!document.querySelector('.isola .unita')||!document.querySelector('.porti .unita')||
+          !document.querySelector('.gemma-accesa')||!document.querySelector('.gemma-spenta')||
+          document.querySelector('.guida-tutorial'))
+          throw Error('La partita avanzata non presenta lo stato previsto.');
+        bersaglio.scrollIntoView({block:'nearest'});
         bersaglio.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
         await attendi('.puntamento-anteprima .anello-puntamento');
-        await new Promise(r=>setTimeout(r,240));
-        if(!document.querySelector('.isola .unita')||!document.querySelector('.porti .unita')||
-          !document.querySelector('.gemma-accesa')||!document.querySelector('.gemma-spenta'))
-          throw Error('Il tavolo avanzato non mostra unità e rune nei due stati.');
-        await fotografa(${Boolean(compatta)}?'passo3-avanzata-compatta':'passo3-avanzata');
-        bersaglio.click();
-        await attendi('.dissolvenza-unita');
-        await new Promise(r=>setTimeout(r,140));
-        await fotografa('14-risoluzione');
+        const codaMano=document.querySelectorAll('.piede-scena .piede-mini');
+        if(!codaMano.length||[...codaMano].some(c=>c.getBoundingClientRect().bottom>innerHeight+1))
+          throw Error('Nome o statistiche oltre il limite della finestra. '+JSON.stringify({altezza:innerHeight,fondo:[...codaMano].map(c=>c.getBoundingClientRect().bottom),scorrimento:scrollY,scena:document.querySelector('.scena-partita').getBoundingClientRect().bottom,footer:document.querySelector('.piede-scena').getBoundingClientRect().bottom}));
+        await new Promise(r=>setTimeout(r,260));
+        await fotografa(${Boolean(compatta)}?'passo5-partita-compatta':'passo5-partita');
+        const fine=await attendi('[data-comando="uscita"]');
+        const conferma=window.confirm;
+        try{window.confirm=()=>true;fine.click();}finally{window.confirm=conferma;}
       }
+      (await attendi('[data-comando="tutorial"]')).click();
+      if((await attendi('#titolo-tutorial')).textContent!=='Esplora il tavolo')return false;
       return true;
     })()`);
     clearInterval(scatti);

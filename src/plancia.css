@@ -169,3 +169,67 @@ body.partita-in-corso{background:#121719}
 .scena-partita .lato-partita{top:clamp(170px,29vh,330px)}
 .scena-partita .cronaca:not([open]){width:max-content;margin-left:auto}
 .scena-partita .zona-catena:empty:not(.rilascio-valido){visibility:hidden}
+
+/* Fascia della mano indipendente dallo scorrimento del tavolo. */
+.scena-partita{
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(164px,16vw,238px);gap:.45rem;
+  height:100dvh;min-width:0;background:#121d24;padding:.25rem .4rem;
+}
+.scena-partita .tavolo{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;padding:13px clamp(12px,1.8vw,31px) 0;
+}
+.scena-partita .superficie-scena{
+  min-height:0;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:.22rem;padding:.1rem .38rem .18rem
+}
+.superficie-scena .testa-scena{flex:none}
+.superficie-scena .flotta{flex:none}
+.superficie-scena .arena{flex:1 0 auto;margin:.3rem .44rem}
+.superficie-scena .isola{min-height:clamp(146px,22vh,265px)}
+.superficie-scena .carte-comando .carta-laterale{
+  flex:0 1 clamp(48px,7vw,107px);width:clamp(48px,7vw,107px);aspect-ratio:.74
+}
+.superficie-scena .flotta{grid-template-columns:clamp(115px,20vw,235px) minmax(0,1fr) clamp(124px,15vw,220px)}
+.piede-scena{position:relative;z-index:3;padding-bottom:.35rem;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,4fr) minmax(103px,1fr);
+  border-top:1px solid #9a7e594f;background:linear-gradient(0deg,#1d1b18de,#2e251bd6)}
+.scena-partita .carte-mano{padding:1.55rem .54rem .56rem}
+.scena-partita .carta-mano{flex-basis:clamp(70px,min(7.6vw,10.6vh),115px);transform:translateY(calc(-1 * var(--abbassamento,0)*2px)) rotate(calc(var(--inclinazione,0)*2deg))}
+.scena-partita .carta-mano:is(:hover,:focus-visible,.selezionata){transform:translateY(-13px) scale(1.05)}
+.scena-partita .piede-mini>strong{font-size:clamp(.65rem,.93vw,.84rem);line-height:1.1}
+.scena-partita .piede-mini .valori-mini{font-size:.72rem;white-space:nowrap}
+.scena-partita .lato-partita{
+  position:relative;inset:auto;width:auto;height:100%;min-height:0;display:flex;flex-direction:column;gap:.4rem;
+  padding:.38rem;overflow:auto;pointer-events:auto;background:linear-gradient(155deg,#1e3440,#14242d);
+  border:1px solid #a68b6180;border-radius:8px;
+}
+.scena-partita .comandi-tavolo{position:relative;inset:auto;width:auto}
+.scena-partita .zona-catena:empty{top:0;width:100%;min-height:0}
+.scena-partita .zona-catena:empty.rilascio-valido{position:relative;min-height:58px}
+.scena-partita .leggio,.scena-partita .scheda-scelta{max-height:none;overflow:visible}
+.scena-partita .lato-partita .leggio{display:block}
+.scena-partita .lato-partita .leggio[hidden],.scena-partita .scheda-scelta+.leggio{display:none}
+.scena-partita .runa-sul-tavolo{width:clamp(24px,3vw,43px);height:clamp(24px,3vw,43px);flex-basis:clamp(24px,3vw,43px);font-size:1.17rem}
+.scena-partita .gemma-accesa::before{
+  background:radial-gradient(ellipse at 42% 42%,#e0f9ff 3%,var(--dominio,#55c9ef) 35%,#224967 72%);
+}
+.scena-partita .gemma-spenta{filter:none;color:#b1bfcc;text-shadow:none;background:#53616a}
+.scena-partita .gemma-spenta::before{background:#1b2631}
+.scena-partita .gemma-spenta::after{content:"";position:absolute;inset:23% 47%;width:2px;rotate:43deg;background:#a7bac8;box-shadow:0 0 2px #111f2a}
+.scena-partita .sigla-pila{position:absolute;bottom:.22rem;left:50%;translate:-50% 0;z-index:1;
+  display:grid;place-items:center;min-width:1.3rem;height:1.26rem;border:1px solid #c5a06b;border-radius:50%;
+  background:#142a39;color:#fff0bf;font-size:.81rem;box-shadow:0 1px 5px #030b12}
+.scena-partita .mazzo-rune .sigla-pila{background:#285051;color:#c7ffff}
+.scena-partita .scarti .sigla-pila{background:#4b302d;color:#ffe0ac}
+.scena-partita .esilio .sigla-pila{background:#332b4b;color:#e5d8ff}
+@media(max-width:759px){
+  .scena-partita{grid-template-columns:minmax(0,1fr) minmax(112px,26vw);gap:.21rem;padding:.14rem}
+  .scena-partita .tavolo{padding-inline:.4rem}
+  .superficie-scena .flotta{grid-template-columns:minmax(64px,1fr) minmax(0,1.7fr) minmax(50px,1fr)}
+  .superficie-scena .carte-comando .carta-laterale{width:40px}
+  .scena-partita .superficie-scena .arena{margin-inline:0}
+  .scena-partita .carta-mano{flex-basis:72px}
+  .piede-scena{grid-template-columns:minmax(0,1fr) auto}
+}
+
+.scena-partita{grid-template-rows:minmax(0,1fr);box-sizing:border-box}
+.scena-partita .tavolo{height:100%;box-sizing:border-box;overflow:hidden}
+.scena-partita .lato-partita{height:100%;box-sizing:border-box}

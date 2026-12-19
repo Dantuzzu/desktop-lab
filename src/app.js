@@ -360,6 +360,7 @@ function unita(u) {
     '<span class="valori-mini" aria-hidden="true">'+stat.forza+' / '+stat.salute+'</span></span></button>';
 }
 function isola(i,n) {
+  const nomeCampo=i.id?i.nome:'Incrocio della Frontiera';
   const b=partita.scelta?.job.a.bersaglio;
   const bersaglio=b?.unCampo?'c'+n:b?.tipo==='BATTLEFIELD'?n:undefined;
   const sceltaCampo=bersaglio===undefined?-1:mossa('scegli',a=>a.bersaglio===bersaglio);
@@ -382,20 +383,20 @@ function isola(i,n) {
       (inScontro?'<small class="etichetta-corsia">'+esc(etichetta)+'</small>':'')+'<div class="unita-schierate">'+
       carteInFila.map(unita).join('')+'</div></div>';
   };
-  const scenario=!i.id?['vetta','piazza','rovine'][n]:/peak|picco/i.test(i.nome)?'vetta':/plaza|piazza/i.test(i.nome)?'piazza':
+  const scenario=!i.id?'vetta':/peak|picco/i.test(i.nome)?'vetta':/plaza|piazza/i.test(i.nome)?'piazza':
     /void|rovine|portale/i.test(i.nome)?'rovine':'';
   return '<article data-campo="'+n+'" class="isola controllo-'+colore+(attivo?' campo-attivo':'')+(inScontro?' campo-in-scontro':'')+'"><div class="isola-arte'+
     (scenario?' scenario-'+scenario:'')+'">'+
     (i.id&&carte[i.id]?svg(carte[i.id]):panorama(n))+'</div>'+
     '<span class="sigillo-campo" aria-hidden="true"><span>◆</span></span>'+
     '<div class="isola-titolo"><span class="controllo" role="img" title="'+esc(statoControllo(i))+'" aria-label="'+esc(statoControllo(i))+'">◆</span>'+
-    '<h3'+(i.id&&carte[i.id]?' tabindex="0" data-carta="'+i.id+'" title="'+esc(descrizione(carte[i.id]))+'"':'')+'>'+esc(i.nome)+'</h3>'+
+    '<h3'+(i.id&&carte[i.id]?' tabindex="0" data-carta="'+i.id+'" title="'+esc(descrizione(carte[i.id]))+'"':'')+'>'+esc(nomeCampo)+'</h3>'+
     '<b class="valore" aria-label="'+i.punti+' punti alla conquista" title="Punti alla conquista">'+i.punti+'</b>'+
     (i.controllo!==null?'<small class="stato-campo">'+esc(statoControllo(i))+'</small>':'')+'</div>'+
     '<div class="presidio">'+fila(1-p)+fila(p)+'</div>'+
     (i.nascosta?'<div class="zona-coperta">'+coperta(i,n,p)+'</div>':'')+
     (azione>=0?'<button class="destinazione legale" '+mossaAttr(azione)+' aria-label="'+
-      esc(istruzione+' · '+i.nome)+'">'+esc(istruzione)+'</button>':'')+'</article>';
+      esc(istruzione+' · '+nomeCampo)+'">'+esc(istruzione)+'</button>':'')+'</article>';
 }
 // Carta nascosta su un campo: il nome lo vede solo chi l'ha nascosta (riservatezza solo nell'interfaccia).
 function coperta(i,n,p) {
@@ -414,8 +415,8 @@ function zonaPila(etichetta,classe,ids,n){
   const nomePila=esc(etichetta+' · '+ids.length+' carte');
   return '<button type="button" class="pila-scena pila-pubblica '+classe+(ids.length?'':' pila-vuota')+
     '" data-pila="'+classe+'" data-lato="'+n+'" aria-haspopup="dialog" aria-label="'+nomePila+'" title="'+nomePila+'">'+
-    (ids.length?svg(carte[ids.at(-1)]):'<span class="dorso-pila" aria-hidden="true">◇</span>')+
-    '<b>'+ids.length+'</b></button>';
+    (ids.length?svg(carte[ids.at(-1)]):'<span class="dorso-pila" aria-hidden="true"></span>')+
+    '<span class="sigla-pila" aria-hidden="true">'+(classe==='scarti'?'♧':'⌁')+'</span><b>'+ids.length+'</b></button>';
 }
 function apriPila(pila,n){
   if(!['scarti','esilio'].includes(pila)||!partita?.giocatori[n])return;
@@ -452,8 +453,8 @@ function flotta(n) {
     '" data-carta="'+c.id+'" '+attributi+' aria-label="'+esc(informazioni+' · '+nome(c))+'" title="'+
     esc(informazioni+' · '+nome(c))+'">'+svg(c)+'<strong>'+esc(nome(c))+'</strong></button>';
   const pila=(classe,etichetta,numero,segno,attr='')=>'<span class="pila-scena '+classe+'" '+attr+
-    ' title="'+etichetta+': '+numero+'" aria-label="'+etichetta+': '+numero+'"><span class="dorso-pila" aria-hidden="true">'+
-    segno+'</span><b>'+numero+'</b></span>';
+    ' title="'+etichetta+': '+numero+'" aria-label="'+etichetta+': '+numero+'"><span class="dorso-pila" aria-hidden="true"></span>'+
+    '<span class="sigla-pila" aria-hidden="true">'+segno+'</span><b>'+numero+'</b></span>';
   return '<section data-base="'+n+'" class="flotta '+(propria?'flotta-propria':'flotta-rivale')+'" aria-label="Lato di '+esc(etichettaGiocatore(n))+'">'+
     '<div class="carte-comando">'+(campione?cartaLaterale(campione,'comando-campione'+(comando>=0?' legale':'')+
       (!g.campione?' comando-vuoto':''),g.campione?'Campione in comando':'Campione schierato',
@@ -567,13 +568,13 @@ function tavolo() {
     s.log.slice(-45).reverse().map(e=>'<li class="'+e.tipo+'">'+esc(e.m)+'</li>').join('')+'</ol></details>';
   return (s.vincitore!==null?priorita:'')+
     '<div class="layout-partita scena-partita"><section class="tavolo" aria-label="Tavolo di gioco">'+
-    '<div class="cornice-scena" aria-hidden="true"></div>'+
+    '<div class="cornice-scena" aria-hidden="true"></div><div class="superficie-scena">'+
     '<header class="testa-scena">'+ritrattoAlTavolo(1-p)+'<span class="obiettivo-scena" title="'+esc(fasi[s.fase])+
     '">Turno '+s.turno+' · '+s.soglia+' PV</span>'+strumenti+'</header>'+manoRivale+flotta(1-p)+
     '<section class="arena" aria-label="Campi di battaglia"><div class="isole">'+s.isole.map(isola).join('')+'</div></section>'+
-    flotta(p)+azioniContestuali+'<footer class="piede-scena">'+ritrattoAlTavolo(p)+manoVisibile+
+    flotta(p)+'</div><footer class="piede-scena">'+ritrattoAlTavolo(p)+manoVisibile+
     '<div class="azione-scena">'+cronaca+avanzaFase+'</div></footer></section>'+
-    '<aside class="lato lato-partita" aria-label="Ispezione">'+schedaScelta+
+    '<aside class="lato lato-partita" aria-label="Azioni e ispezione">'+azioniContestuali+schedaScelta+
     '<div class="leggio"'+(ispezioneAperta?'':' hidden')+'><div id="ispezione" tabindex="0" aria-label="Anteprima della carta">'+
     anteprima()+'</div><button data-comando="chiudi-ispezione" class="icona-scena chiudi-ispezione" aria-label="Chiudi l’ispezione" title="Chiudi l’ispezione">×</button></div>'+
     '</aside></div>';
@@ -659,6 +660,7 @@ function mazzi() {
 function render() {
   const vista=pagina();
   const cronacaAperta=app.querySelector('.scena-partita .cronaca')?.open;
+  const posizioneTavolo=app.querySelector('.superficie-scena')?.scrollTop??0;
   if(tutorial&&vista!=='partita')chiudiTutorial();
   if(partita&&contestoCarta.coperta!==undefined){
     const coperta=partita.isole[Number(contestoCarta.coperta)]?.nascosta;
@@ -700,6 +702,8 @@ function render() {
     attivaBersagli();
     const cronaca=app.querySelector('.scena-partita .cronaca');
     if(cronaca&&cronacaAperta)cronaca.open=true;
+    const superficie=app.querySelector('.superficie-scena');
+    if(superficie)superficie.scrollTop=posizioneTavolo;
   }
   const sulTavolo=vista==='partita'&&!!partita&&!ingressoAttivo;
   app.classList.toggle('partita-aperta',sulTavolo);
@@ -800,7 +804,10 @@ function coordinateBersaglio(a,destinazione){
   const {job,giocata,p}=partita.scelta, uid=job.f.uid;
   const cartaInMano=giocata?.nascosta===undefined&&giocata?.indice>=0&&p===prospettiva()?
     app.querySelector('[data-mano="'+p+'"] [data-indice-mano="'+giocata.indice+'"]'):null;
-  const fonte=cartaInMano||(uid&&[...app.querySelectorAll('.unita[data-uid],.comando[data-uid]')].find(e=>e.dataset.uid===uid))||
+  const presenti=[...app.querySelectorAll('.unita[data-uid],.comando[data-uid]')];
+  const fontiUnita=uid?[uid]:getUnita(job.f.p).filter(u=>u.id===job.f.id).map(u=>u.uid);
+  const fonteSulTavolo=fontiUnita.length===1?presenti.find(e=>e.dataset.uid===fontiUnita[0]):null;
+  const fonte=cartaInMano||fonteSulTavolo||
     (job.f.campo!==undefined&&app.querySelector('[data-campo="'+job.f.campo+'"]'))||
     app.querySelector('.fonte-effetto')||app.querySelector('[data-fonte-scelta] h3')||
     app.querySelector('.azione-in-corso');
