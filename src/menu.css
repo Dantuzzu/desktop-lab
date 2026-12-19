@@ -81,3 +81,58 @@ body.sala-iniziale-aperta .testata{display:none}
   .soglia-menu{padding:.66rem .37rem}
 }
 @media(prefers-reduced-motion:reduce){.ala-menu nav :is(a,button),.sala-iniziale .scelta-duellante{transition:none}}
+
+/* Le stanze condividono la navigazione e il paesaggio della sala. */
+.sala-archivio .soglia-menu{display:block;padding:clamp(.65rem,2.4vw,2rem);min-width:0}
+.sala-archivio .soglia-menu::before{opacity:.27;background-position:left top;background-repeat:no-repeat}
+.sala-archivio .ala-menu{align-self:start;position:sticky;top:0;min-height:100dvh}
+.sala-archivio .pagina{max-width:none;padding:0}
+.sala-archivio .pagina>h1{font:700 clamp(1.7rem,3.8vw,3rem) Georgia,serif;color:#fff0ce;
+  text-shadow:0 3px 12px #080f17;margin:.15rem 0 .65rem}
+.galleria-mazzi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem;margin:0 0 .85rem}
+.galleria-mazzi button{position:relative;min-width:0;isolation:isolate;aspect-ratio:.96;overflow:hidden;padding:.18rem;
+  border:2px solid #a68a62;border-radius:8px;background:#1a2934;color:#fff0cf;box-shadow:0 5px 12px #08131d9e;
+  transition:translate .18s,box-shadow .18s,border-color .18s}
+.galleria-mazzi button .visuale-carta{position:absolute;inset:0;z-index:-1}
+.galleria-mazzi strong{position:absolute;inset:auto 0 0;padding:.6rem .13rem .28rem;
+  font:700 clamp(.65rem,1.05vw,.95rem) Georgia,serif;background:linear-gradient(transparent,#071923ed 45%);overflow-wrap:anywhere}
+.galleria-mazzi button:is(:hover,:focus-visible,[aria-pressed=true]){
+  border-color:#ffe1a0;box-shadow:0 0 15px #e1ac6773;translate:0 -3px}
+.archivio-mazzi .costruttore{background:linear-gradient(125deg,#243944eb,#111e29e8);padding:.5rem .65rem}
+.archivio-mazzi .costruttore h3{margin:.65rem 0 .24rem;color:#ffe0a6}
+.archivio-mazzi .riga-carta{grid-template-columns:minmax(0,1fr) 2.8rem}
+.archivio-mazzi .lato{position:sticky;top:.6rem}
+.archivio-collezione .filtri,.archivio-collezione .jolly-collezione{background:#152a38e8;border:1px solid #a68a62;border-radius:7px;padding:.44rem}
+.archivio-collezione .griglia-carte{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:.65rem}
+.archivio-collezione .scheda-collezione{border:2px ridge #b38d61;border-radius:8px;overflow:hidden;background:#1b2c39;
+  box-shadow:0 6px 15px #08131dbd}
+.sala-archivio .sala-profilo .testa-profilo{padding:.52rem .45rem .8rem;margin-bottom:1.04rem;
+  background:linear-gradient(120deg,#13232bd9,#24394489),url('/src/grafica/arena-ardesia.jpg') center/cover;
+  border:2px ridge #b59265;border-radius:11px}
+.sala-iniziale .selettore-illustrato{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;gap:.32rem;padding:.38rem .5rem;text-align:center;color:#fff0cd;min-height:3.4rem}
+.selettore-illustrato small,.selettore-illustrato strong{display:block;overflow-wrap:anywhere}
+.selettore-illustrato strong{font:700 clamp(.78rem,1.3vw,1.11rem) Georgia,serif}
+.selettore-illustrato small{color:#dfc799;font-size:.69rem}
+.selettore-illustrato button{width:clamp(23px,3vw,39px);aspect-ratio:1;padding:0;border-radius:50%;
+  border:1px solid #d5ab73;background:linear-gradient(#3d4d52,#182a39);color:#ffe1a0;font-size:1.32rem;line-height:1}
+.selettore-illustrato button:disabled{opacity:.28}
+.selettore-illustrato button:not(:disabled):hover{background:#83613c;box-shadow:0 0 10px #f4cb8373}
+.sala-iniziale .ritratto-mazzo .visuale-carta{animation:ritratto-in-arrivo .29s ease-out both}
+@keyframes ritratto-in-arrivo{from{opacity:.2;transform:scale(1.045)}to{opacity:1;transform:none}}
+.sala-iniziale .sfida-comandi .primario{padding:.65rem clamp(1rem,3.1vw,2.7rem);
+  font:700 clamp(1rem,1.6vw,1.35rem) Georgia,serif;box-shadow:0 0 23px #e0ad6680,0 6px 12px #080e16a6}
+.sala-iniziale .impostazioni{width:max-content;max-width:100%;margin:.45rem auto 0;padding:.28rem .53rem}
+.sala-iniziale .impostazioni[open]{width:min(100%,490px);padding:.48rem .65rem;box-shadow:0 5px 16px #08131dc7}
+.sala-iniziale .impostazioni summary{font:700 .82rem Georgia,serif;color:#f6d69f;list-style:none;text-align:center}
+.sala-iniziale .impostazioni summary::-webkit-details-marker{display:none}
+@media(max-width:1100px){
+  .sala-archivio .griglia-profilo{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sala-archivio .pietra-storico{grid-column:1/-1}
+}
+@media(max-width:680px){
+  .sala-archivio .ala-menu{position:relative;min-height:0}
+  .sala-archivio .griglia-profilo{grid-template-columns:minmax(0,1fr)}
+  .galleria-mazzi{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.sala-iniziale .ritratto-mazzo .visuale-carta{animation:none}.galleria-mazzi button{transition:none}}

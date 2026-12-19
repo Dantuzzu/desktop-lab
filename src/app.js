@@ -253,26 +253,35 @@ function ritrattoMazzo(mazzo){
   const leggenda=carte[mazzo?.legend];
   return leggenda?svg(leggenda):'';
 }
+function salaMenu(contenuto,vista){
+  return '<section class="sala-iniziale'+(vista==='partita'?'':' sala-archivio')+'" aria-label="Sala principale">'+
+    '<aside class="ala-menu"><a class="stemma-menu" href="#partita" aria-label="Tavolo TCG">'+
+    '<img src="/src/grafica/icona-tavolo.png" width="72" height="72" alt=""><span>Tavolo TCG</span></a>'+
+    '<nav aria-label="Navigazione della sala">'+[
+      ['partita','⚔','Partita'],['mazzi','▤','Mazzi'],['collezione','✦','Collezione'],
+      ['negozio','◇','Negozio'],['profilo','◎','Profilo']
+    ].map(([id,simbolo,titolo])=>'<a href="#'+id+'"'+(id===vista?' aria-current="page"':'')+
+      '><span aria-hidden="true">'+simbolo+'</span>'+titolo+'</a>').join('')+
+    '<button type="button" data-comando="regolamento-menu"><span aria-hidden="true">▧</span>Regolamento</button></nav>'+
+    badgeProfilo(profilo)+'<button type="button" class="impostazioni-menu" data-comando="impostazioni-scena">Impostazioni</button></aside>'+
+    '<div class="soglia-menu">'+contenuto+'</div></section>';
+}
 function prepara() {
   const opzioni=opzioniMazzi();
   if(!opzioni[Number(mazzoScelto)])mazzoScelto='0';
   const rivali=opzioniRivali();
   if(!rivali[Number(rivaleScelto)])rivaleScelto=String(rivali.length>1?1:0);
   const disabilitato=opzioni.length?'':' disabled';
-  const selettore=(campo,testo,scelto,opzioni)=>'<div class="scelta-duellante"><div class="ritratto-mazzo" data-ritratto="'+campo+
-    '">'+ritrattoMazzo(opzioni[Number(scelto)])+'</div><label>'+testo+'<select name="'+campo+'"'+disabilitato+'>'+
-    opzioni.map((m,i)=>op(i,scelto,m.nome)).join('')+'</select></label></div>';
-  return '<section class="sala-iniziale" aria-label="Menu iniziale">'+
-    '<aside class="ala-menu"><a class="stemma-menu" href="#partita" aria-label="Tavolo TCG">'+
-    '<img src="/src/grafica/icona-tavolo.png" width="72" height="72" alt=""><span>Tavolo TCG</span></a>'+
-    '<nav aria-label="Navigazione della sala"><a href="#partita" aria-current="page"><span aria-hidden="true">⚔</span>Partita</a>'+
-    '<a href="#mazzi"><span aria-hidden="true">▤</span>Mazzi</a>'+
-    '<a href="#collezione"><span aria-hidden="true">✦</span>Collezione</a>'+
-    '<a href="#negozio"><span aria-hidden="true">◇</span>Negozio</a>'+
-    '<a href="#profilo"><span aria-hidden="true">◎</span>Profilo</a>'+
-    '<button type="button" data-comando="regolamento-menu"><span aria-hidden="true">▧</span>Regolamento</button></nav>'+
-    badgeProfilo(profilo)+'<button type="button" class="impostazioni-menu" data-comando="impostazioni-scena">Impostazioni</button></aside>'+
-    '<div class="soglia-menu"><section class="sfida"><div class="intestazione-sfida"><h1>Nuova partita</h1></div><form id="avvia">'+
+  const selettore=(campo,testo,scelto,mazzi)=>{
+    const nomeMazzo=esc(mazzi[Number(scelto)]?.nome??'');
+    const freccia=(direzione,segno)=>'<button type="button" data-scorri-mazzo="'+campo+'" data-direzione="'+direzione+
+      '" aria-label="'+esc(testo+' · '+(direzione<0?'mazzo precedente':'mazzo successivo'))+'"'+(mazzi.length<2?' disabled':'')+'>'+segno+'</button>';
+    return '<div class="scelta-duellante" data-numero-mazzi="'+mazzi.length+'"><div class="ritratto-mazzo" data-ritratto="'+campo+
+      '">'+ritrattoMazzo(mazzi[Number(scelto)])+'</div><input type="hidden" name="'+campo+'" value="'+esc(scelto)+'">'+
+      '<div class="selettore-illustrato">'+freccia(-1,'‹')+'<div><small>'+testo+'</small><strong data-nome-mazzo="'+campo+
+      '" aria-live="polite">'+nomeMazzo+'</strong></div>'+freccia(1,'›')+'</div></div>';
+  };
+  return '<section class="sfida"><div class="intestazione-sfida"><h1>Nuova partita</h1></div><form id="avvia">'+
     (opzioni.length?'<div class="sfida-mazzi">'+selettore('mazzo','Il tuo mazzo',mazzoScelto,opzioni)+
       '<span class="sfida-segno" aria-hidden="true">⚔</span>'+selettore('rivale','Mazzo del bot',rivaleScelto,rivali)+'</div>':
       '<p>'+(caricaCatalogo?'Caricamento dei mazzi locali…':'I mazzi inclusi non sono disponibili.')+'</p>')+
@@ -280,14 +289,14 @@ function prepara() {
     '<button type="button" data-comando="tutorial">Tutorial</button>'+
     '</div>'+
     (messaggioArchivio?'<p class="messaggio-importazione" role="status">'+esc(messaggioArchivio)+'</p>':'')+
-    '<details class="impostazioni"><summary>Impostazioni partita</summary>'+
+    '<details class="impostazioni"><summary><span aria-hidden="true">⚙</span> Impostazioni partita</summary>'+
     '<div class="config-campi"><label>Punti per vincere<input name="soglia" type="number" min="1" max="30" value="'+soglia+'" required></label>'+
     '<label>Seme della partita<input name="seme" type="number" min="0" max="4294967295" value="'+seme+'" required></label></div>'+
     '<label>Nome del secondo giocatore<input name="ospite" maxlength="40" value="'+esc(nomeOspite)+'" placeholder="Giocatore 2"></label>'+
     '<label>Mazzo del secondo giocatore<select name="mazzoOspite">'+opzioni.map(m=>
       op(rivali.indexOf(m),rivaleScelto,m.nome)).join('')+'</select></label>'+
     '<button type="submit" value="locale"'+disabilitato+' title="Usa i due mazzi selezionati per giocare sullo stesso dispositivo">Due giocatori locali</button>'+
-    '</details></form></section></div></section>';
+    '</details></form></section>';
 }
 const statoControllo=i=>i.controllo==='contesa'?'Contesa':i.controllo===null?'Libera':'Controllo · '+etichettaGiocatore(i.controllo);
 // Energia spendibile ora: riserva più rune pronte. Potere: riserva più rune del dominio, che si possono riciclare.
@@ -615,7 +624,7 @@ function collezione() {
   const lista=filtra('collezione',Object.values(carte)).filter(c=>
     !filtri.collezione.possesso||copiePossedute(inventario,c.id)>0);
   const tetto=economia.copieMassime;
-  return '<section class="pagina"><h1>Collezione</h1>'+
+  return '<section class="pagina archivio-collezione"><h1>Collezione</h1>'+
     '<p><strong>I tuoi precostruiti</strong> · '+(posseduti.map(o=>esc(o.mazzo.nome)).join(', ')||'Nessuno')+'</p>'+
     '<dl class="statistiche-profilo jolly-collezione" aria-label="Jolly disponibili">'+Object.entries(nomiRarita).map(([id,nome])=>
       '<div><dt>Jolly '+esc(nome)+'</dt><dd>'+inventario.jolly[id]+'</dd></div>').join('')+'</dl>'+
@@ -637,9 +646,10 @@ function mazzi() {
     return '<div class="riga-carta"><button data-carta="'+id+'">'+miniatura(c)+'<strong>'+
       esc(nome(c))+'</strong></button><span>'+n+' ×</span></div>';
   }).join('');
-  return '<section class="pagina"><h1>Mazzi precostruiti</h1><div class="layout mazzi">'+
-    '<div class="pannello costruttore"><label>Mazzo<select id="mazzo-da-consultare">'+
-    precostruiti.map((mazzo,i)=>op(i,mazzoConsultato,mazzo.nome)).join('')+'</select></label>'+
+  return '<section class="pagina archivio-mazzi"><h1>Mazzi precostruiti</h1><div class="galleria-mazzi" role="group" aria-label="Scegli un mazzo da consultare">'+
+    precostruiti.map((mazzo,i)=>'<button type="button" data-mazzo-archivio="'+i+'" aria-pressed="'+(mazzo===m)+'">'+
+      ritrattoMazzo(mazzo)+'<strong>'+esc(mazzo.nome)+'</strong></button>').join('')+'</div><div class="layout mazzi">'+
+    '<div class="pannello costruttore"><h2>'+esc(m.nome)+'</h2>'+
     '<p>'+(opzioniMazzi().includes(m)?'Disponibile per giocare':'Da sbloccare nel Negozio')+'</p>'+
     lista('Leggenda',[[m.legend,1]])+lista('Campione scelto',[[m.champion,1]])+
     lista('Mazzo principale',Object.entries(m.main))+lista('Rune',Object.entries(m.rune))+
@@ -672,7 +682,7 @@ function render() {
   const ingressoAttivo=accesso!=='gioco';
   document.body.dataset.accesso=accesso;
   if(!vetrina.some(o=>o.id===sceltaIniziale))sceltaIniziale=vetrina[0]?.id??'';
-  app.innerHTML=accesso==='accesso'?ingresso({profilo,profili:account.profili,avatar:avatarScelto,nome:nomeProfilo,
+  const contenuto=accesso==='accesso'?ingresso({profilo,profili:account.profili,avatar:avatarScelto,nome:nomeProfilo,
     errore:erroreProfilo,gestione:gestioneAccount}):
     accesso==='introduzione'?introduzione():
     accesso==='mazzo'?sceltaMazzoIniziale({offerte:vetrina,carte,scelta:sceltaIniziale,errore:erroreProfilo,
@@ -680,6 +690,8 @@ function render() {
     vista==='negozio'?negozio({offerte:vetrina,profilo,carte,messaggio:messaggioNegozio}):
     vista==='profilo'?schedaProfilo(profilo,carte,vetrina,erroreProfilo,esc):vista==='mazzi'?mazzi():vista==='collezione'?collezione():partita?
     (tutorial?guidaTutorial():'')+tavolo():prepara();
+  const inSala=!ingressoAttivo&&(vista!=='partita'||!partita);
+  app.innerHTML=inSala?salaMenu(contenuto,vista):contenuto;
   if(tutorial&&!tutorial.completato){
     for(const zona of app.querySelectorAll(tutorial.passo.zona))zona.classList.add('zona-tutorial');
   }
@@ -692,7 +704,7 @@ function render() {
   const sulTavolo=vista==='partita'&&!!partita&&!ingressoAttivo;
   app.classList.toggle('partita-aperta',sulTavolo);
   document.body.classList.toggle('partita-in-corso',sulTavolo);
-  document.body.classList.toggle('sala-iniziale-aperta',vista==='partita'&&!partita&&!ingressoAttivo);
+  document.body.classList.toggle('sala-iniziale-aperta',inSala);
   if(chiave)app.querySelector('[data-filtro="'+chiave+'"]')?.focus();
   programmaBot();
 }
@@ -999,19 +1011,9 @@ async function apriCatalogoLocale() {
 
 app.addEventListener('change',e=>{
   const el=e.target;
-  if(el.form?.id==='avvia'){
-    selezioniPartita(el.form);
-    if(el.name==='mazzo'||el.name==='rivale'){
-      el.form.querySelector('[data-ritratto="'+el.name+'"]').innerHTML=ritrattoMazzo((el.name==='rivale'?opzioniRivali():opzioniMazzi())[Number(el.value)]);
-      return;
-    }
-  }
-  if(el.dataset.filtro)filtri[pagina()][el.dataset.filtro]=el.value;
-  else if(el.id==='mazzo-da-consultare'&&precostruiti[Number(el.value)]){
-    mazzoConsultato=el.value;
-    ispezionata=precostruiti[Number(el.value)].legend;
-  }
-  else return;
+  if(el.form?.id==='avvia')selezioniPartita(el.form);
+  if(!el.dataset.filtro)return;
+  filtri[pagina()][el.dataset.filtro]=el.value;
   render();
 });
 app.addEventListener('input',e=>{
@@ -1129,6 +1131,28 @@ app.addEventListener('click',e=>{
   const {carta,mossa,comando,id,unita,giocata}=b.dataset;
   if(b.dataset.pila){apriPila(b.dataset.pila,Number(b.dataset.lato));return;}
   if(carta)aggiornaIspezione(b);
+  if(b.dataset.scorriMazzo){
+    const campo=b.dataset.scorriMazzo, form=b.form;
+    const mazzi=campo==='rivale'?opzioniRivali():opzioniMazzi();
+    if(mazzi.length<2)return;
+    const input=form.elements[campo];
+    const indice=(Number(input.value)+Number(b.dataset.direzione)+mazzi.length)%mazzi.length;
+    input.value=String(indice);
+    selezioniPartita(form);
+    form.querySelector('[data-ritratto="'+campo+'"]').innerHTML=ritrattoMazzo(mazzi[indice]);
+    form.querySelector('[data-nome-mazzo="'+campo+'"]').textContent=mazzi[indice].nome;
+    return;
+  }
+  if(b.dataset.mazzoArchivio!==undefined){
+    const mazzo=precostruiti[Number(b.dataset.mazzoArchivio)];
+    if(!mazzo)return;
+    mazzoConsultato=b.dataset.mazzoArchivio;
+    ispezionata=mazzo.legend;
+    contestoCarta={};
+    render();
+    app.querySelector('[data-mazzo-archivio="'+mazzoConsultato+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(b.dataset.avatar||comando==='avatar-indietro'||comando==='avatar-avanti'){
     const indice=avatarDisponibili.indexOf(avatarScelto);
     const scarto=comando==='avatar-indietro'?-1:1;

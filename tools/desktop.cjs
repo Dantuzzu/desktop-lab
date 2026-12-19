@@ -169,21 +169,38 @@ async function avvia(){
       const filtrate=[...document.querySelectorAll('.scheda-collezione')];
       if(!filtrate.length||filtrate.length>=tutte||filtrate.some(c=>c.querySelector('.azioni-collezione strong').textContent.startsWith('0/')))
         throw Error('Il filtro Solo possedute mostra copie non possedute.');
-      location.hash='partita';
+      await new Promise(r=>setTimeout(r,350));
+      await fotografa(${Boolean(compatta)}?'passo4-collezione-compatto':'passo4-collezione');
+      (await attendi('.sala-iniziale a[href="#profilo"]')).click();
+      await attendi('.griglia-profilo');
+      await new Promise(r=>setTimeout(r,350));
+      await fotografa(${Boolean(compatta)}?'passo4-profilo-compatto':'passo4-profilo');
+      (await attendi('.sala-iniziale a[href="#partita"]')).click();
       const avvio=await attendi('#avvia');
       if(!document.querySelector('.sala-iniziale nav a[href="#collezione"]')||
         document.querySelector('header.testata').getBoundingClientRect().height||
         document.querySelector('.scena-partita'))
         throw Error('Il menu e la partita non sono scene separate.');
       await new Promise(r=>setTimeout(r,380));
-      await fotografa(${Boolean(compatta)}?'menu-compatto':'menu-iniziale');
+      const rivale=avvio.elements.rivale.value;
+      (await attendi('[data-scorri-mazzo="rivale"][data-direzione="1"]')).click();
+      if(avvio.elements.rivale.value===rivale||!avvio.querySelector('[data-nome-mazzo="rivale"]').textContent)
+        throw Error('Il selettore illustrato non cambia il mazzo.');
+      await new Promise(r=>setTimeout(r,350));
+      await fotografa(${Boolean(compatta)}?'passo4-menu-compatto':'passo4-menu');
+      (await attendi('[data-scorri-mazzo="rivale"][data-direzione="-1"]')).click();
       await tavoleVisibili('.ritratto-mazzo',2);
-      if(avvio.elements.mazzo.options.length!==1||avvio.elements.rivale.options.length!==6||
+      if(avvio.querySelectorAll('.selettore-illustrato').length!==2||avvio.querySelectorAll('.scelta-duellante')[1].dataset.numeroMazzi!=='6'||
         document.querySelector('input[type="file"]'))return false;
       (await attendi('.sala-iniziale a[href="#mazzi"]')).click();
-      const mazzi=await attendi('#mazzo-da-consultare');
-      if(mazzi.options.length!==6||document.querySelector('input[type="file"], textarea, [data-comando="esporta"]'))
+      const mazzi=await attendi('.galleria-mazzi');
+      if(mazzi.querySelectorAll('button').length!==6||document.querySelector('input[type="file"], textarea, [data-comando="esporta"]'))
         return false;
+      mazzi.querySelector('[data-mazzo-archivio="1"]').click();
+      if((await attendi('[data-mazzo-archivio="1"]')).getAttribute('aria-pressed')!=='true')
+        throw Error('La galleria non aggiorna il mazzo consultato.');
+      await new Promise(r=>setTimeout(r,350));
+      await fotografa(${Boolean(compatta)}?'passo4-mazzi-compatto':'passo4-mazzi');
       location.hash='partita';
       const nuova=await attendi('#avvia');
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
