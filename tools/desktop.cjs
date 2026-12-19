@@ -205,7 +205,15 @@ async function avvia(){
       if(document.querySelector('header nav').getBoundingClientRect().width||
         document.querySelector('.posto-vuoto,.base-libera'))throw Error('La plancia mostra elementi estranei alla partita.');
       await new Promise(r=>setTimeout(r,500));
-      await fotografa('11-scena');
+      const cronaca=await attendi('.azione-scena .cronaca');
+      if(!${Boolean(compatta)}&&document.querySelector('.azione-scena .avanza-turno').getBoundingClientRect().bottom>innerHeight)
+        throw Error('Il comando di fase iniziale è tagliato.');
+      if(cronaca.getBoundingClientRect().top<document.querySelector('.arena').getBoundingClientRect().bottom)
+        throw Error('La cronaca copre i campi.');
+      const ritratto=document.querySelector('.carte-comando .carta-laterale').getBoundingClientRect();
+      if(ritratto.width<(${Boolean(compatta)}?55:102)||ritratto.height<ritratto.width)
+        throw Error('Il campione laterale è troppo piccolo o ha proporzioni errate.');
+      await fotografa(${Boolean(compatta)}?'passo3-compatto':'passo3-inizio');
       const dorso=document.querySelector('.flotta .pila-mazzo .dorso-pila').getBoundingClientRect();
       if(dorso.height<24||dorso.height<=dorso.width)throw Error('Il dorso del mazzo non ha proporzioni da carta.');
       if(${Boolean(cartellaScatti)}){
@@ -258,7 +266,10 @@ async function avvia(){
         bersaglio.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
         await attendi('.puntamento-anteprima .anello-puntamento');
         await new Promise(r=>setTimeout(r,240));
-        await fotografa('13-puntamento');
+        if(!document.querySelector('.isola .unita')||!document.querySelector('.porti .unita')||
+          !document.querySelector('.gemma-accesa')||!document.querySelector('.gemma-spenta'))
+          throw Error('Il tavolo avanzato non mostra unità e rune nei due stati.');
+        await fotografa(${Boolean(compatta)}?'passo3-avanzata-compatta':'passo3-avanzata');
         bersaglio.click();
         await attendi('.dissolvenza-unita');
         await new Promise(r=>setTimeout(r,140));

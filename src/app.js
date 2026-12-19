@@ -553,6 +553,9 @@ function tavolo() {
     (catena.length?'<ol aria-label="Ordine di risoluzione della catena">'+catena.join('')+'</ol>':'')+'</section>';
   const azioniContestuali=s.vincitore===null?'<div class="comandi-tavolo'+
     (risoluzione||s.scelta||attivabili||giocataInSospeso!==null||errorePartita?' con-azioni':'')+'">'+zonaCatena+fonteEffetto+priorita+'</div>':'';
+  const cronaca='<details class="cronaca"><summary>Cronaca</summary><ol>'+
+    (ultimoPassaggio?'<li class="ultimazione">'+esc(ultimoPassaggio.titolo)+'</li>':'')+
+    s.log.slice(-45).reverse().map(e=>'<li class="'+e.tipo+'">'+esc(e.m)+'</li>').join('')+'</ol></details>';
   return (s.vincitore!==null?priorita:'')+
     '<div class="layout-partita scena-partita"><section class="tavolo" aria-label="Tavolo di gioco">'+
     '<div class="cornice-scena" aria-hidden="true"></div>'+
@@ -560,13 +563,11 @@ function tavolo() {
     '">Turno '+s.turno+' · '+s.soglia+' PV</span>'+strumenti+'</header>'+manoRivale+flotta(1-p)+
     '<section class="arena" aria-label="Campi di battaglia"><div class="isole">'+s.isole.map(isola).join('')+'</div></section>'+
     flotta(p)+azioniContestuali+'<footer class="piede-scena">'+ritrattoAlTavolo(p)+manoVisibile+
-    '<div class="azione-scena">'+avanzaFase+'</div></footer></section>'+
-    '<aside class="lato lato-partita" aria-label="Ispezione e cronaca">'+schedaScelta+
+    '<div class="azione-scena">'+cronaca+avanzaFase+'</div></footer></section>'+
+    '<aside class="lato lato-partita" aria-label="Ispezione">'+schedaScelta+
     '<div class="leggio"'+(ispezioneAperta?'':' hidden')+'><div id="ispezione" tabindex="0" aria-label="Anteprima della carta">'+
     anteprima()+'</div><button data-comando="chiudi-ispezione" class="icona-scena chiudi-ispezione" aria-label="Chiudi l’ispezione" title="Chiudi l’ispezione">×</button></div>'+
-    '<details class="cronaca"><summary>Cronaca</summary><ol>'+
-    (ultimoPassaggio?'<li class="ultimazione">'+esc(ultimoPassaggio.titolo)+'</li>':'')+
-    s.log.slice(-45).reverse().map(e=>'<li class="'+e.tipo+'">'+esc(e.m)+'</li>').join('')+'</ol></details></aside></div>';
+    '</aside></div>';
 }
 // Pulsanti per giocare la carta scelta pagando o no il costo aggiuntivo.
 // Carte con più modi di giocarle: costo aggiuntivo oppure Accelera.
