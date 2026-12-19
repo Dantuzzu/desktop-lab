@@ -171,10 +171,16 @@ async function avvia(){
         throw Error('Il filtro Solo possedute mostra copie non possedute.');
       location.hash='partita';
       const avvio=await attendi('#avvia');
+      if(!document.querySelector('.sala-iniziale nav a[href="#collezione"]')||
+        document.querySelector('header.testata').getBoundingClientRect().height||
+        document.querySelector('.scena-partita'))
+        throw Error('Il menu e la partita non sono scene separate.');
+      await new Promise(r=>setTimeout(r,380));
+      await fotografa(${Boolean(compatta)}?'menu-compatto':'menu-iniziale');
       await tavoleVisibili('.ritratto-mazzo',2);
       if(avvio.elements.mazzo.options.length!==1||avvio.elements.rivale.options.length!==6||
         document.querySelector('input[type="file"]'))return false;
-      location.hash='mazzi';
+      (await attendi('.sala-iniziale a[href="#mazzi"]')).click();
       const mazzi=await attendi('#mazzo-da-consultare');
       if(mazzi.options.length!==6||document.querySelector('input[type="file"], textarea, [data-comando="esporta"]'))
         return false;
@@ -183,6 +189,7 @@ async function avvia(){
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
       await attendi('.pv-scena');
+      if(document.querySelector('.sala-iniziale'))throw Error('Il menu è ancora visibile in partita.');
       if(!document.querySelector('.azione-scena .avanza-turno')||
         document.querySelectorAll('.arena [data-campo]').length!==3||
         document.querySelectorAll('.flotta .carte-comando').length!==2||

@@ -262,11 +262,22 @@ function prepara() {
   const selettore=(campo,testo,scelto,opzioni)=>'<div class="scelta-duellante"><div class="ritratto-mazzo" data-ritratto="'+campo+
     '">'+ritrattoMazzo(opzioni[Number(scelto)])+'</div><label>'+testo+'<select name="'+campo+'"'+disabilitato+'>'+
     opzioni.map((m,i)=>op(i,scelto,m.nome)).join('')+'</select></label></div>';
-  return '<section class="sfida"><div class="intestazione-sfida"><h1>Nuova partita</h1><button type="button" data-comando="tutorial">Tutorial</button></div><form id="avvia">'+
+  return '<section class="sala-iniziale" aria-label="Menu iniziale">'+
+    '<aside class="ala-menu"><a class="stemma-menu" href="#partita" aria-label="Tavolo TCG">'+
+    '<img src="/src/grafica/icona-tavolo.png" width="72" height="72" alt=""><span>Tavolo TCG</span></a>'+
+    '<nav aria-label="Navigazione della sala"><a href="#partita" aria-current="page"><span aria-hidden="true">⚔</span>Partita</a>'+
+    '<a href="#mazzi"><span aria-hidden="true">▤</span>Mazzi</a>'+
+    '<a href="#collezione"><span aria-hidden="true">✦</span>Collezione</a>'+
+    '<a href="#negozio"><span aria-hidden="true">◇</span>Negozio</a>'+
+    '<a href="#profilo"><span aria-hidden="true">◎</span>Profilo</a>'+
+    '<button type="button" data-comando="regolamento-menu"><span aria-hidden="true">▧</span>Regolamento</button></nav>'+
+    badgeProfilo(profilo)+'<button type="button" class="impostazioni-menu" data-comando="impostazioni-scena">Impostazioni</button></aside>'+
+    '<div class="soglia-menu"><section class="sfida"><div class="intestazione-sfida"><h1>Nuova partita</h1></div><form id="avvia">'+
     (opzioni.length?'<div class="sfida-mazzi">'+selettore('mazzo','Il tuo mazzo',mazzoScelto,opzioni)+
       '<span class="sfida-segno" aria-hidden="true">⚔</span>'+selettore('rivale','Mazzo del bot',rivaleScelto,rivali)+'</div>':
       '<p>'+(caricaCatalogo?'Caricamento dei mazzi locali…':'I mazzi inclusi non sono disponibili.')+'</p>')+
     '<div class="sfida-comandi"><button class="primario" type="submit" value="ia"'+disabilitato+'>Gioca contro il bot</button>'+
+    '<button type="button" data-comando="tutorial">Tutorial</button>'+
     '</div>'+
     (messaggioArchivio?'<p class="messaggio-importazione" role="status">'+esc(messaggioArchivio)+'</p>':'')+
     '<details class="impostazioni"><summary>Impostazioni partita</summary>'+
@@ -276,7 +287,7 @@ function prepara() {
     '<label>Mazzo del secondo giocatore<select name="mazzoOspite">'+opzioni.map(m=>
       op(rivali.indexOf(m),rivaleScelto,m.nome)).join('')+'</select></label>'+
     '<button type="submit" value="locale"'+disabilitato+' title="Usa i due mazzi selezionati per giocare sullo stesso dispositivo">Due giocatori locali</button>'+
-    '</details></form></section>';
+    '</details></form></section></div></section>';
 }
 const statoControllo=i=>i.controllo==='contesa'?'Contesa':i.controllo===null?'Libera':'Controllo · '+etichettaGiocatore(i.controllo);
 // Energia spendibile ora: riserva più rune pronte. Potere: riserva più rune del dominio, che si possono riciclare.
@@ -680,6 +691,7 @@ function render() {
   const sulTavolo=vista==='partita'&&!!partita&&!ingressoAttivo;
   app.classList.toggle('partita-aperta',sulTavolo);
   document.body.classList.toggle('partita-in-corso',sulTavolo);
+  document.body.classList.toggle('sala-iniziale-aperta',vista==='partita'&&!partita&&!ingressoAttivo);
   if(chiave)app.querySelector('[data-filtro="'+chiave+'"]')?.focus();
   programmaBot();
 }
@@ -1201,6 +1213,7 @@ app.addEventListener('click',e=>{
   }
   if(comando==='tutorial-indietro'){vaiAlPassoTutorial(tutorial.indice-1);return;}
   if(comando==='tutorial-avanti'||comando==='tutorial-salta'){vaiAlPassoTutorial(tutorial.indice+1);return;}
+  if(comando==='regolamento-menu'){document.querySelector('#regole').click();return;}
   if(comando==='impostazioni-scena'){document.querySelector('#impostazioni').click();return;}
   if(comando==='chiudi-ispezione'){
     ispezioneAperta=false;

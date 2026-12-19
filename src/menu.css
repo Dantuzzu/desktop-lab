@@ -1,0 +1,83 @@
+body.sala-iniziale-aperta .testata{display:none}
+.sala-iniziale-aperta #app{max-width:none;padding:0}
+.sala-iniziale{
+  display:grid;grid-template-columns:clamp(170px,19vw,286px) minmax(0,1fr);min-height:100dvh;
+  background:radial-gradient(ellipse at 68% 32%,#40566733,transparent 58%),linear-gradient(90deg,#0b141ce8,#111b23b0 38%,#14232ec2),
+    url('/src/grafica/arena-ardesia.jpg') center/cover,#142330;
+}
+.ala-menu{
+  position:relative;display:flex;flex-direction:column;justify-content:center;gap:clamp(.65rem,2vh,1.3rem);
+  padding:clamp(.8rem,2vw,2rem);border-right:4px double #9c7951;
+  background:linear-gradient(90deg,#08151ee8,#132731e3),url('/src/grafica/arena-ardesia.jpg') center/cover;
+  box-shadow:8px 0 42px #050c1599;
+}
+.stemma-menu{display:grid;justify-items:center;gap:.45rem;color:#ffe0a2;text-align:center;padding:.3rem;
+  font:700 clamp(1.05rem,2vw,1.65rem) Georgia,serif;text-shadow:0 2px 6px #000}
+.stemma-menu img{display:block;width:clamp(49px,6vw,82px);height:auto;filter:drop-shadow(0 0 9px #ae743f83)}
+.ala-menu nav{display:grid;gap:.18rem}
+.ala-menu nav :is(a,button){border:1px solid transparent;border-radius:4px;padding:.56rem .45rem;
+  display:flex;align-items:center;gap:.58rem;background:none;color:#ead0a3;text-align:left;
+  font:700 clamp(.76rem,1.17vw,1rem) Georgia,serif;
+  transition:background .18s,border-color .18s,translate .18s}
+.ala-menu nav span{width:1.25em;text-align:center;color:#e5ad65}
+.ala-menu nav [aria-current=page]{border-color:#b38b58;background:linear-gradient(90deg,#61462ec4,#24343b);
+  box-shadow:inset 3px 0 #f4c985;color:#fff4d8}
+.ala-menu nav :is(a,button):is(:hover,:focus-visible){translate:3px;background-color:#314956;border-color:#c19966}
+.ala-menu .saldo-testata{width:100%;max-width:none}
+.impostazioni-menu{align-self:flex-start;border-color:#95764e;background:#172832;color:#f2d5a5}
+.soglia-menu{
+  position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;
+  padding:clamp(1rem,3.8vw,4rem);overflow:hidden;
+}
+.soglia-menu::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#101923 4%,#10192333 60%,#0d1723a6),
+    url('/src/grafica/campi-illustrati.jpg') left center/300% auto;
+  opacity:.42;
+}
+.sala-iniziale .sfida{
+  max-width:min(100%,1040px);width:100%;margin:0;padding:clamp(.6rem,1.7vw,1.45rem);
+  border:0;background:none;box-shadow:none;
+}
+.sala-iniziale .intestazione-sfida h1{
+  color:#fff0ce;font:700 clamp(1.9rem,4.2vw,3.9rem)/1 Georgia,serif;text-shadow:0 3px 12px #080f17;
+  margin-bottom:clamp(.5rem,1.6vw,1.4rem)
+}
+.sala-iniziale .sfida-mazzi{gap:clamp(.2rem,1vw,.85rem);align-items:end}
+.sala-iniziale .scelta-duellante{
+  position:relative;display:grid;gap:0;min-width:0;isolation:isolate;padding:0;
+  border:2px solid #bd975d;border-radius:13px;
+  background:#101f2a;box-shadow:0 10px 24px #040a12a3,inset 0 0 0 2px #382819;
+  transition:translate .18s,box-shadow .18s,border-color .18s;
+}
+.sala-iniziale .scelta-duellante:is(:hover,:focus-within){translate:0 -4px;border-color:#ffe0a2;
+  box-shadow:0 0 22px #efba7280,0 14px 28px #040a128b}
+.sala-iniziale .ritratto-mazzo{border:0;border-radius:10px 10px 0 0;margin:0;height:clamp(140px,34vh,410px)}
+.sala-iniziale .ritratto-mazzo .visuale-carta{height:100%}
+.sala-iniziale .ritratto-mazzo::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#07131e00 64%,#0e2032dd);border-radius:11px}
+.sala-iniziale .scelta-duellante label{position:relative;display:grid;gap:.19rem;padding:.45rem .57rem .55rem;
+  color:#f3d9aa;font:700 clamp(.69rem,1.15vw,.95rem) Georgia,serif}
+.sala-iniziale .scelta-duellante select{width:100%;min-width:0;border-color:#8f7657;background:#1a303e;color:#ffe9bb}
+.sala-iniziale .sfida-segno{color:#f4c784;text-shadow:0 0 13px #dca158}
+.sala-iniziale .sfida-comandi{margin:.78rem 0 .4rem}
+.sala-iniziale .sfida-comandi button{padding:.49rem .85rem}
+.sala-iniziale .sfida-comandi .primario{
+  background:linear-gradient(#fbdb9a,#bd8042);color:#271810;border:2px ridge #f9d694;
+  box-shadow:0 0 17px #e0ad6654,0 4px 10px #080e16a6
+}
+.sala-iniziale .messaggio-importazione{font-size:.73rem;color:#e3cda9}
+.sala-iniziale .impostazioni{margin:.35rem auto 0;max-width:620px;background:#10212cba;
+  border:1px solid #a68b6180;border-radius:6px;padding:.34rem .5rem}
+@media(max-width:680px){
+  .sala-iniziale{grid-template-columns:minmax(0,1fr)}
+  .ala-menu{border:0;border-bottom:3px double #9c7951;padding:.47rem;gap:.45rem}
+  .stemma-menu{grid-auto-flow:column;gap:.36rem;justify-content:start;align-items:center}
+  .stemma-menu img{width:39px}
+  .ala-menu nav{display:flex;flex-wrap:wrap}
+  .ala-menu nav :is(a,button){padding:.23rem .36rem;font-size:.73rem;gap:.23rem}
+  .ala-menu .saldo-testata{display:none}
+  .impostazioni-menu{position:absolute;top:.72rem;right:.62rem;font-size:.7rem}
+  .soglia-menu{padding:.66rem .37rem}
+}
+@media(prefers-reduced-motion:reduce){.ala-menu nav :is(a,button),.sala-iniziale .scelta-duellante{transition:none}}
