@@ -981,3 +981,112 @@ dialog[open]::backdrop{opacity:1}
   .flotta-propria{grid-template-areas:"base base" "comando leggenda" "rune mazzi"}
   .flotta-rivale{grid-template-areas:"rune mazzi" "comando leggenda" "base base"}
 }
+
+
+/* Tavolo fantasy, con la pietra della plancia sotto cornici e carte. */
+.partita-in-corso .testata{padding:.17rem .55rem;min-height:34px}
+.partita-in-corso .testata nav,.partita-in-corso #saldo-testata{display:none}
+.partita-in-corso .marchio{border:0;padding:0 .2rem;background:none;box-shadow:none}
+.partita-in-corso .marchio-nome small{display:none}
+#app.partita-aperta{padding:.24rem .35rem .4rem}
+.layout-partita{gap:.52rem;grid-template-columns:minmax(0,1fr) clamp(185px,17vw,265px)}
+.tavolo{background:radial-gradient(ellipse at 50% 45%,#34444522,transparent 65%),linear-gradient(90deg,#231915a0,#20181240,#2319159c),url('/src/grafica/arena-ardesia.jpg') center/cover;
+  border:3px ridge #ac8459;border-radius:13px;grid-template-columns:minmax(0,1fr);padding:.38rem .55rem;gap:.32rem;
+  box-shadow:inset 0 0 0 3px #241e19,inset 0 0 65px #120e0cba,0 8px 26px #081217c9}
+.tavolo>:not(.percorso-turno){grid-column:1}
+.tavolo .percorso-turno{display:none}
+.barra-partita{background:linear-gradient(110deg,#21323b,#18252b);border-color:#95754f;padding:.18rem .42rem}
+.barra-partita .fase-corrente h1{font-size:clamp(.89rem,1.3vw,1.16rem)}
+.comandi-barra .avanza-turno{background:linear-gradient(#ffdf9c,#c78f49);color:#281c13;border-color:#ffe1a0;box-shadow:0 0 12px #fff0bc3b}
+.mano-rivale{background:transparent;border:0;min-height:28px}
+.mano-rivale strong{font-size:.68rem}
+.flotta-propria,.flotta-rivale{grid-template-columns:minmax(92px,1fr) minmax(78px,.8fr) minmax(0,2.1fr) minmax(0,1.7fr);
+  border:0;background:transparent;padding:0;gap:.28rem .4rem}
+.flotta-propria{grid-template-areas:"comando leggenda base base" "comando leggenda rune mazzi"}
+.flotta-rivale{grid-template-areas:"comando leggenda rune mazzi" "comando leggenda base base"}
+.postazione-comando,.flotta-titolo{border:1px solid #ad8b60;box-shadow:inset 0 0 0 2px #37291d;background:linear-gradient(135deg,#172e3b,#221e1b);border-radius:8px}
+.postazione-comando{place-content:center;text-align:center;padding:.22rem}
+.postazione-comando h3{font-size:.63rem}
+.postazione-comando p{display:none}
+.postazione-comando .comando-campione,.flotta .leggenda{display:block;width:min(100%,90px);margin:auto;border:2px solid #dcb987;border-radius:6px;padding:2px;
+  background:#1b2b35;color:#fff0d3;box-shadow:0 4px 12px #080f15b0}
+.postazione-comando .comando-campione .visuale-carta,.flotta .leggenda .visuale-carta{display:block;height:auto;aspect-ratio:1.04;border-radius:3px}
+.postazione-comando .comando-campione strong{display:block;font-size:.62rem;padding:.17rem .08rem;text-align:center}
+.flotta .leggenda{aspect-ratio:auto;width:64px}
+.flotta-titolo .sintesi-giocatore strong{font-size:.7rem}
+.flotta .porti{min-height:53px;padding:.7rem .24rem .15rem;border:2px ridge #be9b6b;background:
+  radial-gradient(ellipse at center,#76614aa0,#342b23ad),linear-gradient(110deg,#422f20,#211b18);border-radius:8px}
+.flotta .etichetta-base{top:.08rem;color:#ffe9be;font-size:.58rem}
+.campo-rune{border:2px ridge #a2835d;background:#172b3ad6;padding:.12rem .24rem}
+.campo-rune .testa-rune h3{font-size:.65rem}
+.campo-rune .fila-rune{display:block;min-height:0;margin:0;padding:0;background:none}
+.campo-rune .fila-rune+.fila-rune{margin-top:.11rem}
+.runa-sul-tavolo,.fila-rune-esaurite .runa-sul-tavolo{width:24px;height:24px;border-radius:24%;rotate:0deg;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--dominio,#9fe3f0) 58%,#224157),#162733 70%);
+  border:1px solid var(--dominio,#aff0ff)}
+.runa-sul-tavolo .miniatura-voce{display:none}
+.fila-rune-pronte .runa-sul-tavolo{box-shadow:0 0 9px color-mix(in srgb,var(--dominio,#aff0ff) 65%,transparent),inset 0 0 5px #f4ffff77}
+.fila-rune-esaurite .runa-sul-tavolo{opacity:.42;filter:saturate(.45);box-shadow:none}
+.zone :is(.pila-mazzo,.mazzo-rune,.pila-pubblica){border:1px solid #a68a62;background:#222521d6;font-size:.63rem}
+.isole{gap:.45rem}
+.isola{grid-template-rows:minmax(78px,1fr) minmax(78px,1fr) auto;min-height:clamp(174px,24vh,285px);
+  border:3px ridge var(--controllo,#b99a73);border-radius:12px;box-shadow:0 4px 12px #05080ca1}
+.isola-arte{inset:0;border-radius:8px}
+.isola-arte::after{background:linear-gradient(180deg,#0c172d30,transparent 43%,#07132112 60%,#0a1a2b91)}
+.isola-titolo{grid-area:3/1;margin:0;border:0;background:linear-gradient(0deg,#101d24ef,#10202bd9);border-radius:0 0 7px 7px}
+.isola-titolo h3{font-size:clamp(.73rem,1.19vw,1rem)}
+.isola .fila-unita{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;background:transparent;padding:.1rem .24rem}
+.isola .fila-unita+.fila-unita{grid-area:2/1;border-top:1px solid #ecd7a85c;background:#142a3a29}
+.isola .unita{width:clamp(60px,6vw,92px);border-color:#ddb882;background:#122231;box-shadow:0 4px 9px #09151ab5}
+.isola .unita strong{font-size:.61rem}
+.isola .zona-coperta,.isola .destinazione{position:relative;z-index:1}
+.isola .sigillo-campo{display:block;position:absolute;top:-.32rem;left:calc(50% - .38rem);color:#ffe0a2;text-shadow:0 0 8px #f1c777}
+.comandi-tavolo{gap:.24rem}
+.zona-catena:has(.posto-catena):not(.rilascio-valido){background:#15263080;border-color:#9c805272}
+.zona-catena .posto-catena{height:5px;margin:0;border:0}
+.lato-partita{top:calc(var(--altezza-testata,35px) + 6px)}
+.lato-partita .leggio{border:1px solid #ae8e63;border-radius:8px;background:#172833;box-shadow:0 5px 13px #09121bcc}
+@media(max-width:850px){
+  .layout-partita{grid-template-columns:minmax(0,1fr) minmax(140px,22vw)}
+  .flotta-propria,.flotta-rivale{grid-template-columns:minmax(75px,.8fr) minmax(58px,.6fr) minmax(0,1.7fr)}
+  .flotta-propria{grid-template-areas:"comando leggenda base" "comando rune mazzi"}
+  .flotta-rivale{grid-template-areas:"comando rune mazzi" "comando leggenda base"}
+  .zone{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .layout-partita{grid-template-columns:minmax(0,1fr)}
+  .tavolo{padding:.18rem .27rem}
+  .lato-partita{position:static}
+  .isole{gap:.25rem}
+  .isola{min-height:142px;grid-template-rows:minmax(58px,1fr) minmax(58px,1fr) auto}
+}
+
+.mano .titolo-riga{padding:0 .55rem}
+.carte-mano{isolation:isolate;align-items:end;padding:2.25rem 1rem .7rem;scroll-padding-inline:1rem;
+  background:radial-gradient(ellipse at 50% 108%,#81705550,transparent 70%)}
+.carta-mano{flex:0 0 clamp(104px,10.7vw,154px);border:2px solid #c7a978;border-radius:8px;
+  transform-origin:50% 94%;transform:translateY(calc(var(--abbassamento,0)*4px)) rotate(calc(var(--inclinazione,0)*3deg));
+  box-shadow:0 7px 12px #080f15cb;transition:transform .19s cubic-bezier(.15,.76,.35,1),filter .17s,box-shadow .17s}
+.carta-mano+.carta-mano{margin-inline-start:calc(-1 * var(--sovrapposizione,12px))}
+.carta-mano.legale{box-shadow:0 0 0 1px #ddedbc,0 0 16px #91e0b966,0 7px 12px #080f15cb}
+.carta-mano:is(:hover,:focus-visible,.selezionata){z-index:3;transform:translateY(-21px) scale(1.09);
+  filter:brightness(1.09);box-shadow:0 0 0 1px #fff3bb,0 0 19px #e6cb81ab,0 12px 19px #080f15e8}
+@media(max-width:620px){
+  .carte-mano{padding-inline:.7rem;justify-content:safe center}
+  .carta-mano{flex-basis:102px}
+  .carta-mano+.carta-mano{margin-inline-start:-6px}
+}
+@media(prefers-reduced-motion:reduce){.carta-mano{transition:none}}
+
+.puntamento path:first-child{stroke:#42bfff;stroke-width:7;opacity:.63;filter:drop-shadow(0 0 7px #49baff)}
+.puntamento .scia-puntamento{stroke:#d9faff;stroke-width:2.5;stroke-dasharray:13 23;animation:flusso-puntamento .7s linear infinite}
+.puntamento .anello-puntamento{fill:#4edcff33;stroke:#ddfaff;stroke-width:2;filter:drop-shadow(0 0 4px #46caff)}
+.puntamento .punta-freccia{fill:#d9faff;stroke:#75d8ff;stroke-width:2}
+@keyframes flusso-puntamento{to{stroke-dashoffset:-36}}
+@media(prefers-reduced-motion:reduce){.puntamento .scia-puntamento{animation:none}}
+
+#effetti-visivi .dissolvenza-unita{position:absolute;pointer-events:none;z-index:-1;outline:2px solid #ffbc84;box-shadow:0 0 23px #ffae7077}
+.passaggio-turno{position:absolute;left:50%;top:24%;translate:-50% -50%;padding:.46rem 1.15rem;border:2px ridge #e5c086;
+  border-radius:8px;background:linear-gradient(110deg,#22394a,#192830);color:#fff1ce;font:700 clamp(1rem,2vw,1.58rem) Georgia,serif;
+  box-shadow:0 0 24px #d4ae7677;animation:passaggio-turno 1.2s ease-out both}
+@keyframes passaggio-turno{0%{opacity:0;transform:scale(.94)}18%,77%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}

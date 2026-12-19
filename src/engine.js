@@ -285,6 +285,7 @@ export function creaMotore(carte,formato={}) {
       log(s,carte[u.id].nome+' torna nella base esaurita invece di morire.','scontro');
       return false;
     }
+    segnale(s,'morte',posizioneVisiva(s,u));
     congeda(s,u,'scarti');
     log(s,carte[u.id].nome+' è distrutta.','scontro');
     // Prima unità alleata morta nel turno: si innescano solo le fonti ancora in gioco (non quella appena morta).
@@ -558,7 +559,11 @@ export function creaMotore(carte,formato={}) {
     const assaltatori=vivi.filter(u=>!!parola(s,u,'ASSALTO')===primi);
     // I colpi vanno alla prima unità avversaria con Prima linea, altrimenti alla prima unità avversaria.
     const bersaglioColpo=u=>vivi.find(v=>v.p!==u.p&&parola(s,v,'PRIMA_LINEA'))??vivi.find(v=>v.p!==u.p);
-    const assegnati=assaltatori.map(u=>[bersaglioColpo(u),statistiche(s,u).forza]);
+    const assegnati=assaltatori.map(u=>{
+      const bersaglio=bersaglioColpo(u);
+      if(bersaglio)segnale(s,'attacco',{...posizioneVisiva(s,u),bersaglio:bersaglio.uid});
+      return [bersaglio,statistiche(s,u).forza];
+    });
     for(const [u,n] of assegnati) if(u)danno(s,u,n);
     morti(s);
   }

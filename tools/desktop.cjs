@@ -1,10 +1,11 @@
 const {app,BrowserWindow,protocol,session}=require('electron');
-const {readFile}=require('node:fs/promises');
+const {readFile,writeFile}=require('node:fs/promises');
 const {join}=require('node:path');
 const {pathToFileURL}=require('node:url');
 
 const origine='tavolo://gioco';
 const verifica=process.argv.includes('--verifica');
+const cartellaScatti=verifica?process.env.TAVOLO_SCATTI:null;
 const compatta=verifica&&process.argv.includes('--finestra-compatta');
 app.setName('Tavolo TCG');
 protocol.registerSchemesAsPrivileged([{scheme:'tavolo',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
@@ -34,7 +35,7 @@ async function avvia(){
   ambiente.setPermissionRequestHandler((_contents,_permesso,consenti)=>consenti(false));
   const finestra=new BrowserWindow({title:'Tavolo TCG',width:compatta?920:1440,height:compatta?760:940,show:!verifica,
     icon:join(radice,'src/grafica/icona-tavolo.png'),
-    webPreferences:{partition:partizione,contextIsolation:true,sandbox:true,nodeIntegration:false}});
+    webPreferences:{partition:partizione,contextIsolation:true,backgroundThrottling:!cartellaScatti,offscreen:!!cartellaScatti,sandbox:true,nodeIntegration:false}});
   finestra.removeMenu();
   finestra.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   finestra.webContents.on('will-navigate',e=>e.preventDefault());
@@ -96,6 +97,33 @@ async function avvia(){
       return CSS.supports('object-view-box','xywh(0% 0% 25% 25%)');
     })()`);
     if(!tavole)throw Error('Atlanti delle carte non disponibili offline.');
+    let scattoInCorso=false;
+    const scatti=cartellaScatti?setInterval(async()=>{
+      if(scattoInCorso||finestra.isDestroyed())return;
+      scattoInCorso=true;
+      try{
+        const nome=await finestra.webContents.executeJavaScript('document.body.dataset.scatto');
+        if(!/^[a-z0-9-]+$/.test(nome??'')||nome==='in-corso')return;
+        await finestra.webContents.executeJavaScript('document.body.dataset.scatto="in-corso"');
+        if(nome==='02-mano'){
+          const punto=await finestra.webContents.executeJavaScript(`(()=>{
+            const carta=document.querySelector('.carta-mano:nth-child(3)');
+            const r=carta.getBoundingClientRect();
+            return {x:Math.round(r.left+r.width*.5),y:Math.round(r.top+40)};
+          })()`);
+          finestra.webContents.sendInputEvent({type:'mouseMove',...punto});
+          await new Promise(r=>setTimeout(r,240));
+        }
+        const scatto=await new Promise((resolve,reject)=>{
+          const limite=setTimeout(()=>reject(Error('Renderer fuori schermo senza fotogramma.')),5000);
+          finestra.webContents.once('paint',(_evento,_zona,immagine)=>{clearTimeout(limite);resolve(immagine);});
+          finestra.webContents.invalidate();
+        });
+        await writeFile(join(cartellaScatti,nome+'.png'),scatto.toPNG());
+        await finestra.webContents.executeJavaScript('delete document.body.dataset.scatto');
+      }catch(errore){console.error(errore);app.exit(1);}
+      finally{scattoInCorso=false;}
+    },100):null;
     const tutorial=await finestra.webContents.executeJavaScript(`(async()=>{
       async function attendi(selettore){
         const entro=performance.now()+5000;
@@ -105,6 +133,13 @@ async function avvia(){
           await new Promise(r=>setTimeout(r,25));
         }
         throw Error('Schermata non disponibile: '+selettore);
+      }
+      async function fotografa(nome){
+        if(!${Boolean(cartellaScatti)})return;
+        document.body.dataset.scatto=nome;
+        const entro=performance.now()+8000;
+        while(document.body.dataset.scatto&&performance.now()<entro)await new Promise(r=>setTimeout(r,25));
+        if(document.body.dataset.scatto)throw Error('Acquisizione schermata scaduta.');
       }
       async function tavoleVisibili(zona,numero){
         const entro=performance.now()+5000;
@@ -116,6 +151,7 @@ async function avvia(){
         }
         throw Error('Illustrazioni non visibili: '+zona);
       }
+      if(${Boolean(cartellaScatti)})document.startViewTransition=undefined;
       const form=await attendi('#crea-account');
       if(!document.querySelector('#accedi-account')||document.querySelector('[data-iniziale]'))return false;
       form.elements.nome.value='Profilo di collaudo';
@@ -158,7 +194,15 @@ async function avvia(){
         throw Error('La mano coperta non rispetta la riservatezza.');
       if(document.documentElement.scrollWidth>innerWidth+2)
         throw Error('Il tavolo supera la larghezza della finestra.');
-      await attendi('.flotta-propria .postazione-comando p');
+      await attendi('.flotta-propria .comando-campione .visuale-carta');
+      if(document.querySelector('header nav').getBoundingClientRect().width||
+        document.querySelector('.posto-vuoto,.base-libera'))throw Error('La plancia mostra elementi estranei alla partita.');
+      await new Promise(r=>setTimeout(r,500));
+      await fotografa('01-plancia');
+      if(${Boolean(cartellaScatti)}){
+        document.querySelector('.carte-mano').scrollIntoView({block:'end'});
+        await fotografa('02-mano');
+      }
       (await attendi('.flotta-propria [data-pila="scarti"]')).click();
       const pila=await attendi('#dialogo-pile[open]');
       if(!pila.querySelector('h2').textContent.startsWith('Scarti'))return false;
@@ -192,8 +236,26 @@ async function avvia(){
       const conferma=window.confirm;
       try{window.confirm=()=>true;uscita.click();}finally{window.confirm=conferma;}
       (await attendi('[data-comando="tutorial"]')).click();
-      return (await attendi('#titolo-tutorial')).textContent==='Esplora il tavolo';
+      if((await attendi('#titolo-tutorial')).textContent!=='Esplora il tavolo')return false;
+      if(${Boolean(cartellaScatti)}){
+        for(let passo=0;passo<17&&document.querySelector('#titolo-tutorial').textContent!=='Scegli il bersaglio';passo++)
+          (await attendi('[data-comando="tutorial-avanti"]')).click();
+        await new Promise(r=>setTimeout(r,400));
+        const bersaglio=await attendi('.bersaglio-valido');
+        bersaglio.scrollIntoView({block:'center'});
+        bersaglio.focus({preventScroll:true});
+        bersaglio.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+        await attendi('.puntamento-anteprima .anello-puntamento');
+        await new Promise(r=>setTimeout(r,240));
+        await fotografa('03-puntamento');
+        bersaglio.click();
+        await attendi('.dissolvenza-unita');
+        await new Promise(r=>setTimeout(r,140));
+        await fotografa('04-risoluzione');
+      }
+      return true;
     })()`);
+    clearInterval(scatti);
     if(!tutorial)throw Error('Il tutorial non si è aperto con i precostruiti disponibili.');
     app.exit(0);
   }

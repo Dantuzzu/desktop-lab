@@ -268,8 +268,8 @@ L'illustrazione vettoriale locale è deterministica e rimane disponibile se la s
 Genera prima il catalogo integrato e installa le dipendenze con `npm ci`. Esegui da PowerShell:
 
 ```powershell
-node tools/distribuzione.mjs build 1.7.6
-node tools/distribuzione.mjs zip 1.7.6
+node tools/distribuzione.mjs build 1.7.7
+node tools/distribuzione.mjs zip 1.7.7
 ```
 
 Il comando di compilazione convalida i sei precostruiti e include il catalogo, gli atlanti locali, la playlist e il launcher. Il catalogo dei precostruiti usa atlanti originali locali con soggetti fantasy, condivisi tra alcune carte affini. Il ripiego procedurale rimane disponibile per le schede didattiche e per eventuali errori di caricamento. Il pacchetto ZIP contiene l’intera cartella. Per distribuire una nuova versione, allega lo ZIP completo alla relativa Release su GitHub.

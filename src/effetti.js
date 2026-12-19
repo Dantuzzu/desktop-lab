@@ -1,5 +1,6 @@
 
 const etichette={
+  morte:()=>'Distrutta',
   danno:e=>'−'+e.numero,
   barriera:()=>'Barriera',
   conquista:e=>'Conquista · +'+e.numero+' PV',
@@ -54,19 +55,24 @@ export function ritmoBot(stato,eventi){
 
 export function rilevaUnita(app){
   return new Map([...app.querySelectorAll('.unita[data-uid]')].map(elemento=>[
-    elemento.dataset.uid,{rettangolo:elemento.getBoundingClientRect(),
+    elemento.dataset.uid,{elemento,rettangolo:elemento.getBoundingClientRect(),
       zona:elemento.closest('[data-campo],[data-base]')?.dataset,pronta:elemento.classList.contains('unita-pronta')}
   ]));
 }
 
-export function animaUnita(app,prima){
+export function animaUnita(app,prima,transito,eventi=[]){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   for(const elemento of app.querySelectorAll('.unita[data-uid]')){
     const origine=prima.get(elemento.dataset.uid);
     const zona=elemento.closest('[data-campo],[data-base]')?.dataset;
     const r=elemento.getBoundingClientRect();
     let fotogrammi;
-    if(!origine)fotogrammi=[{opacity:.24,transform:'translateY(26px) scale(.84)'},{opacity:1,transform:'none'}];
+    if(!origine){
+      const inizio=elemento.dataset.carta===transito?.id?transito.rettangolo:null;
+      const x=inizio?inizio.left-r.left:0,y=inizio?inizio.top-r.top:26;
+      fotogrammi=[{opacity:.34,transform:'translate('+x+'px,'+y+'px) scale(.74)',filter:'brightness(1.7)'},
+        {opacity:1,transform:'none',filter:'brightness(1)'}];
+    }
     else if(origine.zona?.campo!==zona?.campo||origine.zona?.base!==zona?.base){
       const limita=n=>Math.max(-260,Math.min(260,n));
       fotogrammi=[{transform:'translate('+limita(origine.rettangolo.left-r.left)+'px,'+
@@ -74,14 +80,50 @@ export function animaUnita(app,prima){
     }else if(origine.pronta!==elemento.classList.contains('unita-pronta')){
       fotogrammi=[{rotate:origine.pronta?'0deg':'-7deg'},{rotate:origine.pronta?'-7deg':'0deg'}];
     }
-    if(fotogrammi)elemento.animate(fotogrammi,{duration:420,easing:'cubic-bezier(.15,.83,.3,1)'});
+    if(fotogrammi)elemento.animate(fotogrammi,{duration:480,easing:'cubic-bezier(.15,.83,.3,1)'});
   }
+  const piano=document.querySelector('#effetti-visivi');
+  for(const evento of eventi){
+    const origine=prima.get(evento.uid);
+    if(!origine)continue;
+    const r=origine.rettangolo;
+    if(r.bottom<0||r.top>innerHeight)continue;
+    if(evento.tipo==='morte'){
+      const copia=origine.elemento.cloneNode(true);
+      copia.classList.add('dissolvenza-unita');
+      copia.setAttribute('aria-hidden','true');
+      copia.inert=true;
+      Object.assign(copia.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px'});
+      piano.append(copia);
+      copia.animate([{opacity:1,filter:'brightness(1.15)'},{opacity:.75,filter:'sepia(1) brightness(1.5)',offset:.3},
+        {opacity:0,transform:'translateY(-13px) scale(.82)',filter:'blur(8px)'}],
+        {duration:780,fill:'both',easing:'ease-out'}).onfinish=()=>copia.remove();
+    }
+    if(evento.tipo==='attacco'){
+      const arrivo=prima.get(evento.bersaglio);
+      const unita=ancora(app,evento);
+      if(!arrivo||!unita?.matches('.unita'))continue;
+      const dx=(arrivo.rettangolo.left-r.left)*.16,dy=(arrivo.rettangolo.top-r.top)*.16;
+      unita.animate([{transform:'none'},{transform:'translate('+dx+'px,'+dy+'px) scale(1.08)',offset:.35},{transform:'none'}],
+        {duration:360,easing:'ease-out'});
+    }
+  }
+}
+
+export function animaCambioTurno(turno,giocatore){
+  const piano=document.querySelector('#effetti-visivi');
+  piano.querySelector('.passaggio-turno')?.remove();
+  const titolo=document.createElement('span');
+  titolo.className='passaggio-turno';
+  titolo.textContent='Turno '+turno+' · '+giocatore;
+  piano.append(titolo);
+  setTimeout(()=>titolo.remove(),1200);
 }
 
 export function preparaEffettiVisivi(app,eventi){
   const gruppi=new Map();
   for(const e of eventi??[]){
-    const chiave=[e.tipo,e.uid??'',e.campo??'',e.p].join(':');
+    const chiave=[e.tipo,e.uid??'',e.bersaglio??'',e.campo??'',e.p].join(':');
     const gruppo=gruppi.get(chiave);
     if(gruppo)gruppo.numero+=(e.numero??1);
     else gruppi.set(chiave,{...e,numero:e.numero??1});
@@ -93,6 +135,7 @@ export function mostraEffettiVisivi(app,eventi){
   const piano=document.querySelector('#effetti-visivi');
   const movimento=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(const e of eventi){
+    if(!Object.hasOwn(etichette,e.tipo))continue;
     const elemento=ancora(app,e);
     if(movimento&&elemento&&['danno','barriera','conquista','catena'].includes(e.tipo)){
       const colore={danno:'#ff967c',barriera:'#9be8ff',conquista:'#ffdc8a',catena:'#c5a3ff'}[e.tipo];
@@ -160,7 +203,14 @@ export function disegnaPuntamento(punti,confermata=false){
   punta.setAttribute('d','M '+fine.x+' '+fine.y+' L '+(fine.x-ux*18-uy*7)+' '+(fine.y-uy*18+ux*7)+
     ' L '+(fine.x-ux*18+uy*7)+' '+(fine.y-uy*18-ux*7)+' Z');
   punta.setAttribute('class','punta-freccia');
-  svg.append(linea,punta);
+  const bagliore=linea.cloneNode();
+  bagliore.setAttribute('class','scia-puntamento');
+  const cerchio=document.createElementNS(ns,'circle');
+  cerchio.setAttribute('cx',b.x);
+  cerchio.setAttribute('cy',b.y);
+  cerchio.setAttribute('r','17');
+  cerchio.setAttribute('class','anello-puntamento');
+  svg.append(linea,bagliore,cerchio,punta);
   piano.append(svg);
   if(confermata)setTimeout(()=>svg.remove(),920);
 }

@@ -48,6 +48,9 @@ test('rune, schieramento, conquista, reazione e scontro hanno esiti osservabili'
   assert.deepEqual(reazione.catena.map(e=>e.fai),['scontro','carta']);
   const bersagli=t.passi.find(p=>p.titolo==='Scegli il bersaglio').stato;
   assert.equal(bersagli.scelta.validi.length,2);
+  const scelta=t.passi.find(p=>p.titolo==='Scegli il bersaglio');
+  const esito=giocaPassoTutorial(bersagli,scelta,scelta.azione,t.motore);
+  assert.ok(esito.effettiVisivi.some(e=>e.tipo==='morte'&&e.uid===scelta.azione.bersaglio));
   const finale=t.passi.at(-1).stato;
   assert.deepEqual(finale.giocatori.map(g=>g.scarti),[['saetta'],['scorta','sentinella']]);
   assert.equal(finale.isole[0].unita[0].danni,2);
