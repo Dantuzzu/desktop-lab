@@ -13,6 +13,7 @@ import {leggiAccount,salvaAccount,accountAttivo,attivaAccount,aggiungiAccount,ag
   avatarDisponibili,registraEsito,euro,faseAccesso,concludiIntroduzione} from './profilo.js';
 import {offertePer,riscattaIniziale,acquistaMazzo} from './negozio.js';
 import {ingresso,introduzione,sceltaMazzoIniziale,negozio,badgeProfilo,ritrattoProfilo} from './vetrina.js';
+import {bozzaMazzo,erroriMazzoPersonale,registraMazzoPersonale} from './editor-mazzi.js';
 import {economia} from './economia.js';
 import {schedaProfilo} from './scheda-profilo.js';
 import {creaAudioGioco,leggiAudio,salvaAudio,suoniDellaMossa} from './audio.js';
@@ -52,7 +53,11 @@ gestisciImmagini(dialogoCarta);
 let carte=Object.create(null), set=Object.create(null), formato={}, catalogo=null, precostruiti=[];
 let nuovaPartita, mosseLegali, applicaAzione, giocatoreDiTurno, statistiche, azioneBot;
 const offerte=()=>offertePer(precostruiti,catalogo?.carte??carte);
-const opzioniMazzi=()=>offerte().filter(o=>profilo?.mazzi.includes(o.id)).map(o=>o.mazzo);
+const precostruitiPosseduti=()=>offerte().filter(o=>profilo?.mazzi.includes(o.id)).map(o=>o.mazzo);
+const mazziPersonali=()=>Array.isArray(profilo?.mazziPersonali)?profilo.mazziPersonali:[];
+const opzioniMazzi=()=>[...precostruitiPosseduti(),...mazziPersonali().filter(m=>
+  !erroriMazzoPersonale(m,catalogo?.carte??carte,catalogo?.formato??formato,profilo.collezione).length)];
+let editorMazzo, erroreEditor='', filtroEditor='';
 const opzioniRivali=()=>precostruiti;
 let mazzoConsultato='0', mazzoScelto='0', rivaleScelto='0', soglia=8, seme=17;
 let partita, selezionata, ispezionata, timer, azioni=[];
@@ -65,7 +70,7 @@ try{account=leggiAccount(localStorage);profilo=accountAttivo(account);}catch{err
 const idLocale=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 let errorePartita='', caricaCatalogo=true;
 const etichettaGiocatore=p=>p===0&&!tutorial&&profilo?profilo.nome:rivaleAutomatico?(p===0?'Tu':'Bot'):(nomeOspite||nomi[p]);
-const chiaveMazzo=m=>JSON.stringify([m.nome,m.legend,m.champion,
+const chiaveMazzo=m=>m.id?'personale:'+m.id:JSON.stringify([m.nome,m.legend,m.champion,
   Object.entries(m.main).sort(),Object.entries(m.rune).sort(),[...(m.campi??[])].sort()]);
 // Indice in mano (−1 per il campione) della carta con costo aggiuntivo di cui si sta scegliendo come pagarlo.
 let giocataInSospeso=null;
@@ -291,7 +296,7 @@ function prepara() {
     '<div class="config-campi"><label>Punti per vincere<input name="soglia" type="number" min="1" max="30" value="'+soglia+'" required></label>'+
     '<label>Seme della partita<input name="seme" type="number" min="0" max="4294967295" value="'+seme+'" required></label></div>'+
     '<label>Nome del secondo giocatore<input name="ospite" maxlength="40" value="'+esc(nomeOspite)+'" placeholder="Giocatore 2"></label>'+
-    '<label>Mazzo del secondo giocatore<select name="mazzoOspite">'+opzioni.map(m=>
+    '<label>Mazzo del secondo giocatore<select name="mazzoOspite">'+precostruitiPosseduti().map(m=>
       op(rivali.indexOf(m),rivaleScelto,m.nome)).join('')+'</select></label>'+
     '<button type="submit" value="locale"'+disabilitato+' title="Usa i due mazzi selezionati per giocare sullo stesso dispositivo">Due giocatori locali</button>'+
     '</details></form></section>';
@@ -639,7 +644,51 @@ function collezione() {
         (puoForgiare?'':' disabled')+'>'+(esaurita?'Completa':puoForgiare?'Forgia 1 copia':'Jolly esauriti')+'</button></div></div>';
     }).join('')+'</div></section>';
 }
+function editorDeiMazzi(){
+  const m=editorMazzo, possesso=id=>copiePossedute(profilo.collezione,id);
+  const compatibile=c=>c.domini.every(d=>carte[m.legend]?.domini.includes(d));
+  const inventario=Object.values(carte).filter(c=>!c.pedina&&possesso(c.id)>0);
+  const scegli=(id,titolo,lista,valore)=>'<label>'+titolo+'<select id="'+id+'">'+op('',valore,'Scegli')+
+    lista.map(c=>op(c.id,valore,nome(c))).join('')+'</select></label>';
+  const opzioniLegenda=inventario.filter(c=>c.tipo==='Legend');
+  const opzioniCampione=inventario.filter(c=>c.tipo==='Champion'&&compatibile(c));
+  const totale=lista=>Object.values(lista).reduce((n,c)=>n+c,0);
+  const righe=inventario.filter(c=>c.tipo!=='Legend'&&
+    (c.tipo==='Battlefield'||compatibile(c)||m.main[c.id]||m.rune[c.id])&&
+    (!filtroEditor||c.tipo===filtroEditor)).map(c=>{
+    const zona=c.tipo==='Rune'?'rune':c.tipo==='Battlefield'?'campi':'main';
+    const inLista=zona==='campi'?Number((m.campi??[]).includes(c.id)):m[zona][c.id]??0;
+    const occupate=inLista+Number(zona==='main'&&c.id===m.champion);
+    const limite=zona==='campi'?1:zona==='rune'?12:Math.min(possesso(c.id),formato.copieMassime??4);
+    const pieno=zona==='campi'?(m.campi??[]).length>=3:zona==='rune'?totale(m.rune)>=12:totale(m.main)+Number(!!m.champion)>=60;
+    const abbina=zona==='campi'||compatibile(c);
+    const modifica=(delta,segno,disabilitato)=>'<button type="button" data-editor-carta="'+c.id+'" data-delta="'+delta+
+      '" aria-label="'+esc((delta>0?'Aggiungi ':'Rimuovi ')+nome(c))+'"'+(disabilitato?' disabled':'')+'>'+segno+'</button>';
+    return '<div class="riga-editor"><button type="button" data-carta="'+c.id+'">'+miniatura(c)+
+      '<span>'+esc(nome(c))+'<small>'+esc(tipi[c.tipo])+'</small></span></button>'+
+      modifica(-1,'−',inLista===0)+'<strong aria-label="Copie nella lista">'+inLista+'</strong>'+
+      modifica(1,'+',pieno||occupate>=limite||!abbina)+'</div>';
+  }).join('');
+  const errori=erroriMazzoPersonale(m,carte,formato,profilo.collezione);
+  return '<section class="pagina archivio-mazzi editor-mazzi"><h1>'+(
+    mazziPersonali().some(x=>x.id===m.id)?'Modifica mazzo':'Crea mazzo')+'</h1>'+
+    '<div class="testa-editor"><label>Nome del mazzo<input id="editor-nome" maxlength="60" value="'+esc(m.nome)+'"></label>'+
+    scegli('editor-leggenda','Leggenda',opzioniLegenda,m.legend)+scegli('editor-campione','Campione',opzioniCampione,m.champion)+
+    '<div class="contatori-editor"><b>'+(totale(m.main)+Number(!!m.champion))+' / 40–60</b> Principali <b>'+totale(m.rune)+
+    ' / 12</b> Rune <b>'+(m.campi??[]).length+' / 3</b> Campi</div></div>'+
+    '<div class="layout mazzi"><section class="pannello costruttore"><label>Tipo di carta<select id="editor-tipo">'+
+    op('',filtroEditor,'Tutti i tipi')+Object.entries(tipi).filter(([id])=>id!=='Legend').map(([id,t])=>op(id,filtroEditor,t)).join('')+
+    '</select></label><p class="nota-editor">Una runa posseduta consente di usare fino a 12 copie del suo tipo nel mazzo.</p>'+
+    '<div class="lista-editor">'+(righe||'<p>Scegli una Leggenda o cambia il filtro.</p>')+'</div></section>'+
+    '<aside class="lato"><section class="pannello verifica-editor"><h2>Validazione</h2>'+
+    (errori.length?'<ul>'+errori.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>':'<p>Mazzo valido</p>')+
+    (erroreEditor?'<p role="alert">'+esc(erroreEditor)+'</p>':'')+
+    '<div class="pulsanti"><button class="primario" data-comando="salva-editor">Salva mazzo</button>'+
+    '<button data-comando="esci-editor">Torna ai mazzi</button></div></section>'+
+    '<div id="ispezione">'+ispezione(carte[ispezionata])+'</div></aside></div></section>';
+}
 function mazzi() {
+  if(editorMazzo)return editorDeiMazzi();
   const m=precostruiti[Number(mazzoConsultato)];
   if(!m)return '<section class="pagina"><h1>Mazzi</h1><p>Catalogo integrato non disponibile.</p></section>';
   const lista=(titolo,voci)=>'<h3>'+titolo+'</h3>'+voci.map(([id,n])=>{
@@ -647,7 +696,13 @@ function mazzi() {
     return '<div class="riga-carta"><button data-carta="'+id+'">'+miniatura(c)+'<strong>'+
       esc(nome(c))+'</strong></button><span>'+n+' ×</span></div>';
   }).join('');
-  return '<section class="pagina archivio-mazzi"><h1>Mazzi precostruiti</h1><div class="galleria-mazzi" role="group" aria-label="Scegli un mazzo da consultare">'+
+  return '<section class="pagina archivio-mazzi"><h1>Mazzi</h1><div class="pulsanti">'+
+    '<button class="primario" data-comando="nuovo-editor">Crea mazzo</button>'+
+    (precostruitiPosseduti().includes(m)?'<button data-comando="copia-editor">Personalizza una copia</button>':'')+'</div>'+
+    (mazziPersonali().length?'<section class="mazzi-personali"><h2>Mazzi personali</h2>'+mazziPersonali().map(x=>
+      '<button type="button" data-personale="'+esc(x.id)+'">'+(carte[x.legend]?ritrattoMazzo(x):'')+
+      '<strong>'+esc(x.nome)+'</strong></button>').join('')+'</section>':'')+
+    '<h2>Precostruiti</h2><div class="galleria-mazzi" role="group" aria-label="Scegli un mazzo da consultare">'+
     precostruiti.map((mazzo,i)=>'<button type="button" data-mazzo-archivio="'+i+'" aria-pressed="'+(mazzo===m)+'">'+
       ritrattoMazzo(mazzo)+'<strong>'+esc(mazzo.nome)+'</strong></button>').join('')+'</div><div class="layout mazzi">'+
     '<div class="pannello costruttore"><h2>'+esc(m.nome)+'</h2>'+
@@ -989,6 +1044,7 @@ function caricaMazziProfilo(){
 }
 
 function persistiAccount(dati){
+  if(dati.attivo!==profilo?.id){editorMazzo=null;erroreEditor='';}
   salvaAccount(localStorage,dati);
   account=dati;
   profilo=accountAttivo(dati);
@@ -1019,11 +1075,24 @@ async function apriCatalogoLocale() {
 app.addEventListener('change',e=>{
   const el=e.target;
   if(el.form?.id==='avvia')selezioniPartita(el.form);
+  if(editorMazzo&&['editor-leggenda','editor-campione','editor-tipo'].includes(el.id)){
+    if(el.id==='editor-tipo')filtroEditor=el.value;
+    else if(el.id==='editor-campione')editorMazzo.champion=el.value;
+    else{
+      editorMazzo.legend=el.value;
+      if(!carte[editorMazzo.champion]?.domini.every(d=>carte[el.value]?.domini.includes(d)))editorMazzo.champion='';
+    }
+    erroreEditor='';
+    render();
+    app.querySelector('#'+el.id)?.focus({preventScroll:true});
+    return;
+  }
   if(!el.dataset.filtro)return;
   filtri[pagina()][el.dataset.filtro]=el.value;
   render();
 });
 app.addEventListener('input',e=>{
+  if(editorMazzo&&e.target.id==='editor-nome')editorMazzo.nome=e.target.value;
   if(e.target.form?.id==='crea-account'&&e.target.name==='nome')nomeProfilo=e.target.value;
 });
 function pulisciTrascinamento(){
@@ -1138,6 +1207,40 @@ app.addEventListener('click',e=>{
   const {carta,mossa,comando,id,unita,giocata}=b.dataset;
   if(b.dataset.pila){apriPila(b.dataset.pila,Number(b.dataset.lato));return;}
   if(carta)aggiornaIspezione(b);
+  if(['nuovo-editor','copia-editor','esci-editor','salva-editor'].includes(comando)||b.dataset.personale!==undefined||b.dataset.editorCarta){
+    if(comando==='nuovo-editor'||comando==='copia-editor'||b.dataset.personale!==undefined){
+      const salvato=mazziPersonali().find(m=>m.id===b.dataset.personale);
+      editorMazzo=salvato?structuredClone(salvato):bozzaMazzo(idLocale(),comando==='copia-editor'?precostruiti[Number(mazzoConsultato)]:null);
+      filtroEditor='';erroreEditor='';
+    }else if(comando==='esci-editor'){
+      editorMazzo=null;
+    }else if(comando==='salva-editor'){
+      try{
+        const dati=leggiAccount(localStorage);
+        const aggiornato=registraMazzoPersonale(accountAttivo(dati),editorMazzo,carte,formato);
+        persistiAccount(aggiornaAccount(dati,aggiornato));
+        mazzoScelto=String(opzioniMazzi().findIndex(m=>m.id===editorMazzo.id));
+        editorMazzo=null;
+      }catch(e){erroreEditor=e.message;}
+    }else if(editorMazzo&&!b.disabled){
+      const id=b.dataset.editorCarta,c=carte[id],delta=Number(b.dataset.delta);
+      if(c.tipo==='Battlefield'){
+        const campi=editorMazzo.campi??[];
+        editorMazzo.campi=delta>0?[...campi,id]:campi.filter(x=>x!==id);
+      }else{
+        const zona=editorMazzo[c.tipo==='Rune'?'rune':'main'];
+        const n=(zona[id]??0)+delta;
+        if(n>0)zona[id]=n;else delete zona[id];
+      }
+      erroreEditor='';
+    }
+    render();
+    if(b.dataset.editorCarta){
+      const riga=[...app.querySelectorAll('.riga-editor')].find(r=>r.querySelector('[data-carta]').dataset.carta===b.dataset.editorCarta);
+      (riga?.querySelector('[data-delta="'+b.dataset.delta+'"]:not(:disabled)')??riga?.querySelector('button'))?.focus({preventScroll:true});
+    }
+    return;
+  }
   if(b.dataset.scorriMazzo){
     const campo=b.dataset.scorriMazzo, form=b.form;
     const mazzi=campo==='rivale'?opzioniRivali():opzioniMazzi();

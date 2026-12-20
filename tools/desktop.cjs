@@ -202,8 +202,39 @@ async function avvia(){
         throw Error('La galleria non aggiorna il mazzo consultato.');
       await new Promise(r=>setTimeout(r,350));
       await fotografa(${Boolean(compatta)}?'passo4-mazzi-compatto':'passo4-mazzi');
+      const scattoEditor=nome=>fotografa(nome+(${Boolean(compatta)}?'-compatto':''));
+      (await attendi('[data-comando="nuovo-editor"]')).click();
+      await attendi('#editor-nome');
+      await scattoEditor('passo7-creazione');
+      (await attendi('[data-comando="salva-editor"]')).click();
+      if(!(await attendi('.verifica-editor [role="alert"]')).textContent.includes('Inserisci un nome'))
+        throw Error('La bozza vuota non è stata rifiutata.');
+      await scattoEditor('passo7-validazione');
+      (await attendi('[data-comando="esci-editor"]')).click();
+      const originale=[...document.querySelectorAll('[data-mazzo-archivio]')].find(
+        b=>b.textContent.includes(${Boolean(cartellaScatti)}?'Garen':'Jinx'));
+      if(!originale)throw Error('Precostruito iniziale non disponibile.');
+      originale.click();
+      (await attendi('[data-comando="copia-editor"]')).click();
+      function rinominaMazzo(nome){
+        const campo=document.querySelector('#editor-nome');
+        campo.value=nome;
+        campo.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      rinominaMazzo('Guardia della Frontiera');
+      (await attendi('[data-comando="salva-editor"]')).click();
+      (await attendi('.mazzi-personali [data-personale]')).click();
+      await tavoleVisibili('.lista-editor',2);
+      await scattoEditor('passo7-modifica');
+      rinominaMazzo('Guardia della Frontiera II');
+      (await attendi('[data-comando="salva-editor"]')).click();
+      if(JSON.parse(localStorage.getItem('tavolo-tcg.account.v2')).profili[0].mazziPersonali[0].nome!=='Guardia della Frontiera II')
+        throw Error('Il mazzo modificato non è persistito.');
       location.hash='partita';
       const nuova=await attendi('#avvia');
+      if(nuova.querySelector('[data-nome-mazzo="mazzo"]').textContent!=='Guardia della Frontiera II')
+        throw Error('Il nuovo mazzo non è selezionato per la partita.');
+      await scattoEditor('passo7-selezione');
       if(${Boolean(cartellaScatti)})nuova.elements.seme.value='3';
       nuova.requestSubmit(nuova.querySelector('button[value="ia"]'));
       await tavoleVisibili('.carte-mano',5);
