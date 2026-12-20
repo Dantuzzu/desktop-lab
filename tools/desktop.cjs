@@ -154,7 +154,7 @@ async function avvia(){
       if(${Boolean(cartellaScatti)})document.startViewTransition=undefined;
       const form=await attendi('#crea-account');
       if(!document.querySelector('#accedi-account')||document.querySelector('[data-iniziale]'))return false;
-      form.elements.nome.value='Profilo di collaudo';
+      form.elements.nome.value='Ada';
       form.requestSubmit(form.querySelector('button[type="submit"]'));
       (await attendi('[data-comando="avanti-introduzione"]')).click();
       await attendi('[data-iniziale]');
@@ -235,7 +235,13 @@ async function avvia(){
       const mano=document.querySelector('.piede-scena .carte-mano');
       if(mano.getBoundingClientRect().bottom>innerHeight+1||document.querySelector('.zona-catena').closest('.superficie-scena'))
         throw Error('Mano o pila fuori dalla zona riservata.');
-      await fotografa(${Boolean(compatta)}?'passo5-inizio-compatto':'passo5-inizio');
+      if(!document.querySelector('.piede-scena .volto-scena .ritratto-avatar')||
+        !document.querySelector('.testa-scena .ritratto-scena strong').textContent.startsWith('Bot · '))
+        throw Error('Nomi o ritratti dei partecipanti errati.');
+      const lato=document.querySelector('.scena-partita .lato-partita');
+      if(!document.querySelector('.comandi-tavolo.con-azioni')&&lato.getBoundingClientRect().width>1)
+        throw Error('La colonna laterale riserva spazio mentre è vuota.');
+      await fotografa(${Boolean(compatta)}?'passo6-inizio-compatto':'passo6-inizio');
       const dorso=document.querySelector('.flotta .pila-mazzo .dorso-pila').getBoundingClientRect();
       if(dorso.height<24||dorso.height<=dorso.width)throw Error('Il dorso del mazzo non ha proporzioni da carta.');
       if(${Boolean(cartellaScatti)}){
@@ -303,6 +309,9 @@ async function avvia(){
         await premi('Vai al combattimento');
         await premi('Vai a fine turno');
         await premi('Passa turno');
+        await attendi('.passaggio-turno');
+        await new Promise(r=>setTimeout(r,140));
+        await fotografa(${Boolean(compatta)}?'passo6-turno-compatto':'passo6-turno');
         await premi('Passa priorità');
         await premi('Inizia turno');
         (await attendi('.mano [data-carta="69bc5bced308c64675ca8747"][data-mossa]')).click();
@@ -319,7 +328,9 @@ async function avvia(){
         if(!codaMano.length||[...codaMano].some(c=>c.getBoundingClientRect().bottom>innerHeight+1))
           throw Error('Nome o statistiche oltre il limite della finestra. '+JSON.stringify({altezza:innerHeight,fondo:[...codaMano].map(c=>c.getBoundingClientRect().bottom),scorrimento:scrollY,scena:document.querySelector('.scena-partita').getBoundingClientRect().bottom,footer:document.querySelector('.piede-scena').getBoundingClientRect().bottom}));
         await new Promise(r=>setTimeout(r,260));
-        await fotografa(${Boolean(compatta)}?'passo5-partita-compatta':'passo5-partita');
+        await fotografa(${Boolean(compatta)}?'passo6-partita-compatta':'passo6-partita');
+        bersaglio.click();
+        await attendi('.puntamento-confermato .anello-puntamento');
         const fine=await attendi('[data-comando="uscita"]');
         const conferma=window.confirm;
         try{window.confirm=()=>true;fine.click();}finally{window.confirm=conferma;}

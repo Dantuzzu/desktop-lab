@@ -12,7 +12,7 @@ import { creaTutorial, partitaTutorial, mosseTutorial, giocaPassoTutorial } from
 import {leggiAccount,salvaAccount,accountAttivo,attivaAccount,aggiungiAccount,aggiornaAccount,
   avatarDisponibili,registraEsito,euro,faseAccesso,concludiIntroduzione} from './profilo.js';
 import {offertePer,riscattaIniziale,acquistaMazzo} from './negozio.js';
-import {ingresso,introduzione,sceltaMazzoIniziale,negozio,badgeProfilo} from './vetrina.js';
+import {ingresso,introduzione,sceltaMazzoIniziale,negozio,badgeProfilo,ritrattoProfilo} from './vetrina.js';
 import {economia} from './economia.js';
 import {schedaProfilo} from './scheda-profilo.js';
 import {creaAudioGioco,leggiAudio,salvaAudio,suoniDellaMossa} from './audio.js';
@@ -237,8 +237,6 @@ const anteprima=()=>ispezione(carte[ispezionata],contestoCarta);
 function aggiornaIspezione(elemento) {
   const {carta,uid,leggenda,coperta,varianteArte}=elemento.dataset;
   if(!carte[carta])return;
-  const leggio=app.querySelector('.scena-partita .leggio');
-  if(leggio){leggio.hidden=false;ispezioneAperta=true;}
   if(ispezionata===carta&&contestoCarta.uid===uid&&contestoCarta.leggenda===leggenda&&contestoCarta.coperta===coperta&&contestoCarta.varianteArte===varianteArte)return;
   ispezionata=carta;
   contestoCarta={uid,leggenda,coperta,varianteArte};
@@ -416,7 +414,7 @@ function zonaPila(etichetta,classe,ids,n){
   return '<button type="button" class="pila-scena pila-pubblica '+classe+(ids.length?'':' pila-vuota')+
     '" data-pila="'+classe+'" data-lato="'+n+'" aria-haspopup="dialog" aria-label="'+nomePila+'" title="'+nomePila+'">'+
     (ids.length?svg(carte[ids.at(-1)]):'<span class="dorso-pila" aria-hidden="true"></span>')+
-    '<span class="sigla-pila" aria-hidden="true">'+(classe==='scarti'?'♧':'⌁')+'</span><b>'+ids.length+'</b></button>';
+    '<span class="sigla-pila" aria-hidden="true">'+(classe==='scarti'?'↓':'✕')+' '+etichetta+'</span><b>'+ids.length+'</b></button>';
 }
 function apriPila(pila,n){
   if(!['scarti','esilio'].includes(pila)||!partita?.giocatori[n])return;
@@ -439,9 +437,11 @@ function apriPila(pila,n){
 }
 dialogoPile.addEventListener('close',programmaBot);
 function ritrattoAlTavolo(n){
-  const g=partita.giocatori[n];
+  const g=partita.giocatori[n], leggenda=carte[g.legend];
+  const nomeGiocatore=n===1&&rivaleAutomatico?'Bot · '+leggenda.nome.split(' - ')[0]:etichettaGiocatore(n);
+  const ritratto=n===0&&profilo&&!tutorial?ritrattoProfilo(profilo.avatar):svg(leggenda);
   return '<div class="ritratto-scena'+(n===partita.attivo?' ritratto-attivo':'')+'">'+
-    '<span class="volto-scena">'+svg(carte[g.legend])+'</span><div><strong>'+esc(etichettaGiocatore(n))+'</strong>'+
+    '<span class="volto-scena">'+ritratto+'</span><div><strong>'+esc(nomeGiocatore)+'</strong>'+
     '<span class="pv-scena">'+g.punti+' <small>PV</small></span><div class="risorse" aria-label="Risorse">'+
     risorse(g)+'</div></div></div>';
 }
@@ -465,8 +465,8 @@ function flotta(n) {
       return '<button class="comando'+(k>=0?' legale':'')+'" data-carta="'+a.id+'" data-uid="'+a.uid+'" '+mossaAttr(k)+'>'+
         miniatura(carte[a.id])+esc(carte[a.id].nome)+(a.pronto?'':' · esaurito')+(a.temporaneo?' · temporaneo':'')+'</button>';}).join('')+'</div>'+
     campoRune(g,n)+'<div class="zone" aria-label="Pile di carte">'+
-      pila('pila-mazzo','Mazzo principale',g.mazzo.length,'◈','data-mazzo="'+n+'"')+
-      pila('mazzo-rune','Mazzo delle rune',g.rune.length,'✦')+
+      pila('pila-mazzo','Mazzo principale',g.mazzo.length,'◈ Mazzo','data-mazzo="'+n+'"')+
+      pila('mazzo-rune','Mazzo delle rune',g.rune.length,'✦ Rune')+
       zonaPila('Scarti','scarti',g.scarti,n)+zonaPila('Esilio','esilio',g.esilio,n)+'</div></section>';
 }
 function tavolo() {
@@ -529,7 +529,7 @@ function tavolo() {
     '<button type="button" class="icona-scena apri-anteprima" data-comando="anteprima" aria-label="Ispeziona carta" title="Ispeziona carta">◉</button>'+
     (tutorial?'<button type="button" class="icona-scena" data-comando="tutorial-guida" aria-label="Istruzioni" title="Istruzioni">?</button>':'')+'</div>';
   const manoVisibile='<section data-mano="'+p+'" class="mano" aria-label="Mano · '+mano.length+' carte">'+
-    '<div class="carte-mano" style="--sovrapposizione:'+Math.min(52,12+Math.max(0,mano.length-5)*6)+'px">'+mano.map((id,n)=>scartoInCorso?
+    '<div class="carte-mano" style="--carte-mano:'+Math.max(1,mano.length)+'">'+mano.map((id,n)=>scartoInCorso?
       mini(carte[id],'Da scartare?',mossa('scegli',a=>a.bersaglio==='m'+n),s.scelta.selezionati.includes('m'+n),undefined,0,mano.slice(0,n).filter(carta=>carta===id).length):
       mini(carte[id],carte[id].reazione?'Reazione':undefined,Math.max(mossa('gioca',a=>a.indice===n&&a.nascosta===undefined),mossa('nascondi',a=>a.indice===n)),
         giocataInSospeso===n||s.scelta?.giocata?.indice===n||undefined,conVarianti(carte[id])?n:undefined,Math.max(-4,Math.min(4,n-(mano.length-1)/2)),mano.slice(0,n).filter(carta=>carta===id).length,n)).join('')+

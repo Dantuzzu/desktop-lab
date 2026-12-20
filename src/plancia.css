@@ -233,3 +233,63 @@ body.partita-in-corso{background:#121719}
 .scena-partita{grid-template-rows:minmax(0,1fr);box-sizing:border-box}
 .scena-partita .tavolo{height:100%;box-sizing:border-box;overflow:hidden}
 .scena-partita .lato-partita{height:100%;box-sizing:border-box}
+
+/* Mano leggibile anche con molti oggetti. La rotazione resta sull’illustrazione della carta. */
+.scena-partita .carte-mano{gap:.23rem;padding:1.55rem .65rem .5rem}
+.scena-partita .carta-mano{
+  margin-inline-start:0;flex-basis:clamp(69px,calc((100% - 1rem)/var(--carte-mano,5) - .25rem),min(10vh,119px));
+  transform:translateY(calc(-1 * var(--abbassamento,0)*1.5px)) rotate(calc(var(--inclinazione,0)*1.2deg));
+  transform-origin:50% 84%;
+}
+.scena-partita .carta-mano+.carta-mano{margin-inline-start:0}
+.scena-partita .carta-mano:is(:hover,:focus-visible,.selezionata){
+  transform:translateY(-13px) scale(1.12);z-index:5;outline:1px solid #ffe6aa;
+  box-shadow:0 6px 21px #0a1018b8,0 0 11px #edc27a85
+}
+.scena-partita .carta-mano .piede-mini>strong{font-size:clamp(.65rem,.92vw,.85rem);line-height:1.06;white-space:normal}
+
+/* La colonna si apre per comandi, rilasci validi e ispezioni esplicite. */
+.scena-partita:not(:has(.con-azioni,.scheda-scelta,.leggio:not([hidden]),.zona-catena.rilascio-valido)){
+  grid-template-columns:minmax(0,1fr);
+}
+.scena-partita:not(:has(.con-azioni,.scheda-scelta,.leggio:not([hidden]),.zona-catena.rilascio-valido)) .lato-partita{
+  position:absolute;right:0;top:0;width:0;height:0;padding:0;border:0;overflow:hidden
+}
+.scena-partita .lato-partita .comandi-tavolo{flex:none}
+.scena-partita .volto-scena>.ritratto-avatar{display:block;width:100%;height:100%;border:0}
+.superficie-scena .porti{
+  background:radial-gradient(ellipse at 50% 44%,#a8733d69,transparent 58%),
+    linear-gradient(90deg,#2c2828d6,#69563d86,#2b2627e6),url('/src/grafica/arena-ardesia.jpg') center 53%/cover
+}
+.superficie-scena .porti::before{
+  background:radial-gradient(ellipse at center,transparent 37%,#e0ad652e 38% 39%,transparent 40%),
+    linear-gradient(90deg,transparent 4%,#e6c08726 6%,transparent 9% 92%,#e6c08726 94%,transparent 97%)
+}
+.scena-partita .sigla-pila{
+  white-space:nowrap;bottom:.13rem;width:max-content;max-width:calc(100% + .26rem);height:auto;padding:.1rem .18rem;
+  border-radius:4px;line-height:1;font-size:clamp(.49rem,.7vw,.67rem);font-weight:750
+}
+.scena-partita .zona .pila-scena{overflow:visible}
+.onda-azione{
+  --colore-onda:#f6cb83;position:absolute;width:3.3rem;aspect-ratio:1;border:2px solid var(--colore-onda);
+  border-radius:50%;box-shadow:0 0 14px var(--colore-onda),inset 0 0 11px var(--colore-onda);
+  animation:onda-sul-tavolo .48s ease-out both;pointer-events:none
+}
+.onda-danno{--colore-onda:#ff9b76}
+.onda-barriera{--colore-onda:#a2e8ff}
+.onda-risolta{--colore-onda:#c9e8ff}
+@keyframes onda-sul-tavolo{
+  0%{transform:translate(-50%,-50%) scale(.36);opacity:.98}
+  100%{transform:translate(-50%,-50%) scale(2.35);opacity:0}
+}
+.scia-cambio-turno{
+  position:absolute;left:8%;right:8%;top:24%;height:1px;background:linear-gradient(90deg,transparent,#f4c985,transparent);
+  box-shadow:0 0 24px #f4c985;animation:scia-del-turno .83s ease-out both;pointer-events:none
+}
+@keyframes scia-del-turno{
+  0%{transform:scaleX(.12);opacity:0}25%{opacity:.9}100%{transform:scaleX(1);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.onda-azione,.scia-cambio-turno{display:none}}
+
+.scena-partita .carta-mano .medaglioni-carta{bottom:auto;left:auto;top:1.75rem;right:.18rem}
+.scena-partita .carta-mano .medaglione-dominio{width:15px;height:15px;font-size:9px}

@@ -117,6 +117,12 @@ export function animaCambioTurno(turno,giocatore){
   titolo.className='passaggio-turno';
   titolo.textContent='Turno '+turno+' · '+giocatore;
   piano.append(titolo);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const scia=document.createElement('span');
+    scia.className='scia-cambio-turno';
+    piano.append(scia);
+    setTimeout(()=>scia.remove(),950);
+  }
   setTimeout(()=>titolo.remove(),1200);
 }
 
@@ -166,6 +172,14 @@ export function mostraEffettiVisivi(app,eventi){
         volo.onfinish=()=>dorso.remove();
       }
     }
+    if(movimento&&['danno','barriera','conquista','risolta'].includes(e.tipo)){
+      const onda=document.createElement('span');
+      onda.className='onda-azione onda-'+e.tipo;
+      onda.style.left=(r.left+r.width*.5)+'px';
+      onda.style.top=(r.top+r.height*.5)+'px';
+      piano.append(onda);
+      setTimeout(()=>onda.remove(),550);
+    }
     const effetto=document.createElement('span');
     effetto.className='segnale-visivo segnale-'+e.tipo;
     effetto.style.left=Math.max(55,Math.min(innerWidth-55,r.left+r.width/2))+'px';
@@ -212,7 +226,7 @@ export function disegnaPuntamento(punti,confermata=false){
   cerchio.setAttribute('class','anello-puntamento');
   svg.append(linea,bagliore,cerchio,punta);
   piano.append(svg);
-  if(confermata)setTimeout(()=>svg.remove(),920);
+  if(confermata)setTimeout(()=>svg.remove(),650);
 }
 
 export function cartaVistaNellaScelta(stato,prospettiva){

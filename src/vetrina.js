@@ -5,7 +5,7 @@ import {prossimamente,statoOfferta} from './negozio.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const nomi=['Maestra','Capitana','Guardia','Esploratrice','Sentinella','Scorta'];
 const ritratti=avatarDisponibili.map((id,i)=>({id,set:'tutorial',nome:nomi[i],tipo:'Unit',domini:['Order']}));
-function ritratto(id){
+export function ritrattoProfilo(id){
   const c=ritratti.find(c=>c.id===id)??ritratti[0];
   return '<span class="ritratto-avatar">'+arteCarta(c)+'</span>';
 }
@@ -13,7 +13,7 @@ function ritratto(id){
 export function badgeProfilo(profilo){
   if(!profilo)return '';
   const r=riepilogoProfilo(profilo),xp=progressioneProfilo(r.vinte).xp;
-  return '<a class="saldo-testata" href="#profilo">'+ritratto(profilo.avatar)+
+  return '<a class="saldo-testata" href="#profilo">'+ritrattoProfilo(profilo.avatar)+
     '<span><strong>'+esc(profilo.nome)+'</strong><small>'+esc(r.grado)+' · '+xp+' XP</small>'+
     '<small class="moneta-testata"><span aria-hidden="true">◉</span> Saldo: '+esc(euro(profilo.saldo))+'</small></span></a>';
 }
@@ -48,7 +48,7 @@ export function ingresso({profilo,profili,avatar,nome,errore,gestione}){
   const miniature=[-2,-1,0,1,2].map(n=>{
     const i=(indice+n+ritratti.length)%ritratti.length;
     return '<button type="button" class="scegli-avatar" data-avatar="'+ritratti[i].id+
-      '" aria-pressed="'+(n===0)+'" aria-label="'+nomi[i]+'">'+ritratto(ritratti[i].id)+'</button>';
+      '" aria-pressed="'+(n===0)+'" aria-label="'+nomi[i]+'">'+ritrattoProfilo(ritratti[i].id)+'</button>';
   }).join('');
   return '<section class="sala-vetrina porta-frontiera" aria-labelledby="titolo-ingresso">'+
     '<div class="sigillo-portale" aria-hidden="true"><i></i></div><h1 id="titolo-ingresso" class="targa-araldica" tabindex="-1">Riftbound <small>Tavolo TCG</small></h1>'+
@@ -80,7 +80,7 @@ export function introduzione(){
     '<div class="orbita-portale" aria-hidden="true"><span>◇</span><span>✦</span><span>⬡</span><div class="sigillo-portale"><i></i></div><span>◇</span><span>✧</span></div>'+
     '<h1 id="titolo-benvenuto" class="targa-araldica" tabindex="-1">Benvenuto in Riftbound: Tavolo TCG</h1>'+
     '<div class="scene-benvenuto">'+scene.map(([titolo,testo,i],n)=>
-      '<article class="cornice-vetrina scena-benvenuto" style="--ritardo:'+n*90+'ms">'+ritratto(ritratti[i].id)+
+      '<article class="cornice-vetrina scena-benvenuto" style="--ritardo:'+n*90+'ms">'+ritrattoProfilo(ritratti[i].id)+
       '<div><h2>'+esc(titolo)+'</h2><p>'+esc(testo)+'</p></div></article>').join('')+'</div>'+
     '<button type="button" class="pulsante-bronzo" data-comando="avanti-introduzione">Scegli il tuo mazzo iniziale <span aria-hidden="true">→</span></button></section>';
 }
