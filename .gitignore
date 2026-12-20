@@ -26,3 +26,6 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Modulo browser generato dalla dipendenza Piltover Archive.
+/src/piltover-generato.js

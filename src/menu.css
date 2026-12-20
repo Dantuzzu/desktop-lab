@@ -160,3 +160,8 @@ body.sala-iniziale-aperta .testata{display:none}
   .lista-editor { grid-template-columns:minmax(0,1fr); }
   .editor-mazzi .layout.mazzi { grid-template-columns:minmax(0,1fr); }
 }
+
+.codici-editor { display:grid; gap:.4rem; margin-block:1rem; padding:.75rem; }
+.codici-editor h2,.codici-editor p { margin:0; }
+.codici-editor input { width:100%; min-width:0; font-family:monospace; }
+.codici-editor [role="alert"] { color:#ffbdab; }

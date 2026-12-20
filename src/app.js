@@ -13,6 +13,7 @@ import {leggiAccount,salvaAccount,accountAttivo,attivaAccount,aggiungiAccount,ag
   avatarDisponibili,registraEsito,euro,faseAccesso,concludiIntroduzione} from './profilo.js';
 import {offertePer,riscattaIniziale,acquistaMazzo} from './negozio.js';
 import {ingresso,introduzione,sceltaMazzoIniziale,negozio,badgeProfilo,ritrattoProfilo} from './vetrina.js';
+import {importaCodiceMazzo,esportaCodiceMazzo} from './codici-mazzi.js';
 import {bozzaMazzo,erroriMazzoPersonale,registraMazzoPersonale} from './editor-mazzi.js';
 import {economia} from './economia.js';
 import {schedaProfilo} from './scheda-profilo.js';
@@ -644,10 +645,11 @@ function collezione() {
         (puoForgiare?'':' disabled')+'>'+(esaurita?'Completa':puoForgiare?'Forgia 1 copia':'Jolly esauriti')+'</button></div></div>';
     }).join('')+'</div></section>';
 }
+let testoCodiceMazzo='', esitoCodiceMazzo='', erroreCodiceMazzo=false;
 function editorDeiMazzi(){
   const m=editorMazzo, possesso=id=>copiePossedute(profilo.collezione,id);
   const compatibile=c=>c.domini.every(d=>carte[m.legend]?.domini.includes(d));
-  const inventario=Object.values(carte).filter(c=>!c.pedina&&possesso(c.id)>0);
+  const inventario=Object.values(carte).filter(c=>!c.pedina&&(possesso(c.id)>0||m.main[c.id]||m.rune[c.id]||m.campi?.includes(c.id)||c.id===m.legend||c.id===m.champion));
   const scegli=(id,titolo,lista,valore)=>'<label>'+titolo+'<select id="'+id+'">'+op('',valore,'Scegli')+
     lista.map(c=>op(c.id,valore,nome(c))).join('')+'</select></label>';
   const opzioniLegenda=inventario.filter(c=>c.tipo==='Legend');
@@ -676,6 +678,13 @@ function editorDeiMazzi(){
     scegli('editor-leggenda','Leggenda',opzioniLegenda,m.legend)+scegli('editor-campione','Campione',opzioniCampione,m.champion)+
     '<div class="contatori-editor"><b>'+(totale(m.main)+Number(!!m.champion))+' / 40–60</b> Principali <b>'+totale(m.rune)+
     ' / 12</b> Rune <b>'+(m.campi??[]).length+' / 3</b> Campi</div></div>'+
+    '<section class="pannello codici-editor"><h2>Codice mazzo Piltover Archive</h2>'+
+    '<label for="editor-codice">Incolla o seleziona un codice mazzo</label>'+
+    '<input id="editor-codice" maxlength="2054" autocomplete="off" spellcheck="false" value="'+esc(testoCodiceMazzo)+'">'+
+    '<div class="pulsanti"><button type="button" data-comando="importa-codice">Importa in una nuova bozza</button>'+
+    '<button type="button" data-comando="esporta-codice">Genera codice</button>'+
+    '<button type="button" data-comando="copia-codice">Copia codice</button></div>'+
+    (esitoCodiceMazzo?'<p role="'+(erroreCodiceMazzo?'alert':'status')+'">'+esc(esitoCodiceMazzo)+'</p>':'')+'</section>'+
     '<div class="layout mazzi"><section class="pannello costruttore"><label>Tipo di carta<select id="editor-tipo">'+
     op('',filtroEditor,'Tutti i tipi')+Object.entries(tipi).filter(([id])=>id!=='Legend').map(([id,t])=>op(id,filtroEditor,t)).join('')+
     '</select></label><p class="nota-editor">Una runa posseduta consente di usare fino a 12 copie del suo tipo nel mazzo.</p>'+
@@ -1059,9 +1068,12 @@ function ripartiDaProfilo(){
 
 async function apriCatalogoLocale() {
   try {
-    const risposta=await fetch('/catalogo-locale.json');
+    const [risposta,immagini]=await Promise.all([
+      fetch('/catalogo-locale.json'),
+      fetch('/riot-locale.json').then(r=>r.ok?r.json():[]).catch(()=>[])
+    ]);
     if(!risposta.ok||risposta.status===204)throw Error('Il catalogo locale non è disponibile.');
-    const dati=preparaCatalogoIntegrato(await risposta.json());
+    const dati=preparaCatalogoIntegrato(await risposta.json(),immagini);
     if(tutorial)catalogoInAttesa=dati;
     else impostaCatalogo(dati);
   } catch(e) {
@@ -1092,6 +1104,7 @@ app.addEventListener('change',e=>{
   render();
 });
 app.addEventListener('input',e=>{
+  if(editorMazzo&&e.target.id==='editor-codice')testoCodiceMazzo=e.target.value;
   if(editorMazzo&&e.target.id==='editor-nome')editorMazzo.nome=e.target.value;
   if(e.target.form?.id==='crea-account'&&e.target.name==='nome')nomeProfilo=e.target.value;
 });
@@ -1207,11 +1220,34 @@ app.addEventListener('click',e=>{
   const {carta,mossa,comando,id,unita,giocata}=b.dataset;
   if(b.dataset.pila){apriPila(b.dataset.pila,Number(b.dataset.lato));return;}
   if(carta)aggiornaIspezione(b);
+  if(editorMazzo&&['importa-codice','esporta-codice','copia-codice'].includes(comando)){
+    if(comando==='copia-codice'){
+      const input=app.querySelector('#editor-codice');
+      input.focus();
+      input.select();
+      if(testoCodiceMazzo)navigator.clipboard?.writeText(testoCodiceMazzo).catch(()=>{});
+      return;
+    }
+    erroreCodiceMazzo=false;
+    try{
+      if(comando==='importa-codice'){
+        editorMazzo=importaCodiceMazzo(testoCodiceMazzo,idLocale(),carte);
+        filtroEditor='';erroreEditor='';
+        esitoCodiceMazzo='Codice importato in una nuova bozza. Verifica la lista prima di salvarla.';
+      }else{
+        testoCodiceMazzo=esportaCodiceMazzo(editorMazzo,carte,formato,profilo.collezione);
+        esitoCodiceMazzo='Codice generato. Puoi copiarlo dal campo qui sopra.';
+      }
+    }catch(e){erroreCodiceMazzo=true;esitoCodiceMazzo=e.message;}
+    render();
+    app.querySelector('[data-comando="'+comando+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(['nuovo-editor','copia-editor','esci-editor','salva-editor'].includes(comando)||b.dataset.personale!==undefined||b.dataset.editorCarta){
     if(comando==='nuovo-editor'||comando==='copia-editor'||b.dataset.personale!==undefined){
       const salvato=mazziPersonali().find(m=>m.id===b.dataset.personale);
       editorMazzo=salvato?structuredClone(salvato):bozzaMazzo(idLocale(),comando==='copia-editor'?precostruiti[Number(mazzoConsultato)]:null);
-      filtroEditor='';erroreEditor='';
+      filtroEditor='';erroreEditor='';testoCodiceMazzo='';esitoCodiceMazzo='';
     }else if(comando==='esci-editor'){
       editorMazzo=null;
     }else if(comando==='salva-editor'){

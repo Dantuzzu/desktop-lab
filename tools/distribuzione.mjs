@@ -67,6 +67,7 @@ async function incorporaIcona(percorso){
 }
 
 async function compila(versione){
+  await import('./prepara-piltover.mjs');
   const catalogo=await leggi(join(radice,'user-output/precon-completi.json'));
   const {carte}=preparaCatalogoIntegrato(catalogo);
   const atlanti=new Set();
@@ -92,9 +93,10 @@ async function compila(versione){
     const app=join(provvisoria,'resources','app');
     await mkdir(join(app,'tools'),{recursive:true});
     await mkdir(join(app,'user-output'),{recursive:true});
-    for(const file of ['index.html','src','tools/desktop.cjs'])
+    for(const file of ['index.html','src','tools/desktop.cjs','tools/cache-riot-locale.mjs'])
       await cp(join(radice,file),join(app,file),{recursive:true});
     await scrivi(join(app,'user-output/precon-completi.json'),catalogo);
+    await cp(join(radice,'node_modules/@piltoverarchive/riftbound-deck-codes/LICENSE'),join(provvisoria,'LICENZA-PILTOVER-ARCHIVE.txt'));
     await copiaSePresente(join(radice,'src/musica/CREDITI.txt'),join(provvisoria,'CREDITI-MUSICA.txt'));
     await writeFile(join(provvisoria,'LEGGIMI.txt'),
       'Estrai l’intera cartella e apri Tavolo TCG.exe. I precostruiti, le illustrazioni locali e la musica sono inclusi. Il profilo viene salvato nell’archivio utente di Windows.\r\n');

@@ -12,6 +12,7 @@ const cache=new WeakMap();
 
 export function immagineSicura(riferimento){
   if(typeof riferimento!=='string')return null;
+  if(/^\/riot-locale\/(?:OGN|OGS|ARC|SFD|UNL|VEN|RAD)-(?:R\d{2}|SP\d+|\d{3})[abs]?\.png$/.test(riferimento))return riferimento;
   if(/^\/illustrazioni\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(?:png|jpe?g|webp|avif)$/.test(riferimento))return riferimento;
   try {
     const url=new URL(riferimento);
@@ -241,7 +242,7 @@ function riquadroLocale(c,variante){
 export function arteCarta(c,variante=0){
   const url=immagineSicura(c.artworkUrl);
   const orizzontale=c.orientamento==='landscape'||c.tipo==='Battlefield';
-  const scansione=url?.startsWith('https://');
+  const scansione=url?.startsWith('https://')||url?.startsWith('/riot-locale/');
   return '<span class="visuale-carta'+(scansione?' stampa-scansione':'')+(orizzontale?' stampa-orizzontale':'')+'" aria-hidden="true">'+arte(c)+riquadroLocale(c,variante)+
     (url?'<img class="stampa-carta" src="'+url+'" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">':'')+'</span>';
 }

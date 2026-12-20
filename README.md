@@ -8,6 +8,8 @@
 
 Il gioco funziona offline dopo il download. I sei precostruiti, le illustrazioni, la musica, le regole e l’economia locale sono inclusi. Puoi giocare senza terminale e senza scaricare o importare altri file. In **Mazzi** puoi consultare i precostruiti. Per giocare scegli tra quelli sbloccati dal tuo profilo. Il bot può usare tutti e sei.
 
+Nell’editor **Mazzi** puoi incollare un codice [Piltover Archive](https://github.com/Piltover-Archive/RiftboundDeckCodes) per aprire una nuova bozza o generare il codice di una lista valida. Il codice contiene riferimenti alle carte già presenti nel catalogo integrato. Per salvare valgono le verifiche di costruzione e possesso. Per i codici precedenti senza Campione scelto, selezionalo nell’editor e controlla il conteggio delle copie. I mazzi di riserva non sono supportati.
+
 Durante la partita, passa il puntatore su una carta o portala a fuoco con Tab per aggiornare la scheda a lato. **Ispeziona carta** apre la scheda anche su schermi stretti. Con una carta a fuoco puoi aprirla premendo **I** e chiuderla con **Esc**. La scheda mostra le statistiche correnti delle unità sul tavolo e rispetta la visibilità delle carte coperte.
 
 La plancia separa le postazioni dei giocatori, le tre corsie, la mano e il leggio. Ogni postazione ha pile distinte per mazzo, scarti ed esilio e una zona rune con due file per pronte ed esaurite. Apri **Scarti** o **Esilio** per ispezionare le carte visibili. Durante uno scontro, il campo distingue attacco e difesa e la catena mostra per prima l’azione che si risolve per prima. Carte in mano, unità e anteprima usano la stessa fonte visiva.
@@ -276,3 +278,7 @@ Il comando di compilazione convalida i sei precostruiti e include il catalogo, g
 ### Icona del launcher
 
 L’emblema originale è in `src/grafica/icona-tavolo.png`. Per rigenerare l’ICO multirisoluzione usa `powershell -NoProfile -File tools/icona-windows.ps1`. La compilazione incorpora l’ICO nell’eseguibile Windows e controlla tutte le immagini della risorsa prima di produrre il pacchetto.
+
+### Cache locale delle stampe ufficiali
+
+Dopo aver installato le dipendenze, esegui `npm run immagini:riot` una volta con la rete disponibile. Il comando usa la galleria ufficiale e scarica le sole stampe associate al catalogo integrato. Su Windows la cache si trova in `%APPDATA%/Tavolo TCG/illustrazioni-riot`, fuori dal repository e dalla build. Il browser di sviluppo e l’eseguibile leggono la stessa cache offline. Se una stampa manca o non si carica, la carta usa l’illustrazione già inclusa. Le immagini ufficiali appartengono ai rispettivi titolari.

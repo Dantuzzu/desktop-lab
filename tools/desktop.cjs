@@ -5,13 +5,16 @@ const {pathToFileURL}=require('node:url');
 
 const origine='tavolo://gioco';
 const verifica=process.argv.includes('--verifica');
-const cartellaScatti=verifica?process.env.TAVOLO_SCATTI:null;
+const verificaCache=verifica&&process.argv.includes('--verifica-cache-riot');
+const cartellaScatti=verifica&&!verificaCache?process.env.TAVOLO_SCATTI:null;
 const compatta=verifica&&process.argv.includes('--finestra-compatta');
 app.setName('Tavolo TCG');
 protocol.registerSchemesAsPrivileged([{scheme:'tavolo',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 
 async function avvia(){
   const radice=app.getAppPath();
+  const {cartellaRiot,disponibiliRiot,nomeImmagineRiot}=await import('./cache-riot-locale.mjs');
+  const cartellaImmagini=verifica&&!verificaCache?null:cartellaRiot;
   const {risorsaLocale,rispostaMusica}=await import(pathToFileURL(join(radice,'src/risorse-locali.js')).href);
   const csp="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
   const partizione=verifica?'verifica':'persist:tavolo-tcg';
@@ -19,7 +22,17 @@ async function avvia(){
   if(verifica)ambiente.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_richiesta,rispondi)=>rispondi({cancel:true}));
   ambiente.protocol.handle('tavolo',async richiesta=>{
     const url=new URL(richiesta.url);
-    const risorsa=url.host==='gioco'&&richiesta.method==='GET'?risorsaLocale(url.pathname):null;
+    const locale=url.host==='gioco'&&richiesta.method==='GET';
+    if(locale&&url.pathname==='/riot-locale.json'){
+      try{return Response.json(await disponibiliRiot(cartellaImmagini));}
+      catch{return Response.json([]);}
+    }
+    const immagine=locale&&cartellaImmagini&&nomeImmagineRiot(url.pathname);
+    if(immagine){
+      try{return new Response(await readFile(join(cartellaImmagini,immagine)),{headers:{'Content-Type':'image/png'}});}
+      catch{return new Response(null,{status:404});}
+    }
+    const risorsa=locale?risorsaLocale(url.pathname):null;
     if(!risorsa)return new Response('Risorsa non disponibile.',{status:404});
     try{
       const dati=await readFile(join(radice,risorsa.file));
@@ -40,6 +53,23 @@ async function avvia(){
   finestra.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   finestra.webContents.on('will-navigate',e=>e.preventDefault());
   await finestra.loadURL(origine+'/');
+  if(verificaCache){
+    const immagini=await finestra.webContents.executeJavaScript(`(async()=>{
+      const stampe=await fetch('/riot-locale.json').then(r=>r.json());
+      const {stampe:previste}=await import('/src/stampe-mazzi.js');
+      for(const codice of Object.values(previste)){
+        if(!stampe.includes(codice))return false;
+        const immagine=new Image();
+        immagine.src='/riot-locale/'+codice+'.png';
+        await immagine.decode();
+        if(immagine.naturalWidth<744||immagine.naturalHeight<744)return false;
+      }
+      return true;
+    })()`);
+    if(!immagini)throw Error('Cache Riot non disponibile.');
+    app.quit();
+    return;
+  }
   if(verifica){
     const esito=await finestra.webContents.executeJavaScript(`Promise.all([
       fetch('/catalogo-locale.json').then(r=>r.json()).then(d=>(d.decks??d.mazzi).length===6),
@@ -202,7 +232,11 @@ async function avvia(){
         throw Error('La galleria non aggiorna il mazzo consultato.');
       await new Promise(r=>setTimeout(r,350));
       await fotografa(${Boolean(compatta)}?'passo4-mazzi-compatto':'passo4-mazzi');
-      const scattoEditor=nome=>fotografa(nome+(${Boolean(compatta)}?'-compatto':''));
+      async function scattoEditor(nome){
+        if(!${Boolean(cartellaScatti)})return;
+        await new Promise(r=>setTimeout(r,350));
+        await fotografa(nome+(${Boolean(compatta)}?'-compatto':''));
+      }
       (await attendi('[data-comando="nuovo-editor"]')).click();
       await attendi('#editor-nome');
       await scattoEditor('passo7-creazione');
@@ -221,6 +255,26 @@ async function avvia(){
         campo.value=nome;
         campo.dispatchEvent(new Event('input',{bubbles:true}));
       }
+      (await attendi('[data-comando="esporta-codice"]')).click();
+      const codice=(await attendi('#editor-codice')).value;
+      if(!/^[A-Z2-7]+$/.test(codice))throw Error('Il codice non è stato esportato.');
+      await scattoEditor('passo7-export-codice');
+      function incolla(codice){
+        const campo=document.querySelector('#editor-codice');
+        campo.value=codice;
+        campo.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      incolla('???');
+      (await attendi('[data-comando="importa-codice"]')).click();
+      if(!(await attendi('.codici-editor [role="alert"]')).textContent.includes('codice mazzo'))
+        throw Error('Il codice malformato non è stato rifiutato.');
+      await scattoEditor('passo7-errore-codice');
+      incolla(codice);
+      (await attendi('[data-comando="importa-codice"]')).click();
+      if((await attendi('#editor-nome')).value!=='Mazzo importato'||!(await attendi('.codici-editor [role="status"]')))
+        throw Error('Il codice non è entrato nell’editor.');
+      await tavoleVisibili('.lista-editor',2);
+      await scattoEditor('passo7-import-codice');
       rinominaMazzo('Guardia della Frontiera');
       (await attendi('[data-comando="salva-editor"]')).click();
       (await attendi('.mazzi-personali [data-personale]')).click();
@@ -322,6 +376,7 @@ async function avvia(){
       if(${Boolean(cartellaScatti)}){
         // Seme 3, Garen contro Annie. Il motore e il bot giocano come nella finestra normale.
         const sfida=await attendi('#avvia');
+        sfida.elements.mazzo.value='0';
         sfida.elements.rivale.value='2';
         sfida.elements.seme.value='3';
         sfida.requestSubmit(sfida.querySelector('button[value="ia"]'));
